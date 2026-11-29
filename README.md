@@ -50,6 +50,7 @@ await nh.email.send({
 | [Self-hosting in production](docs/self-hosting.md) | Docker deployment: one command, HTTPS, updates, backups, security checklist |
 | [Email providers](docs/email-providers.md) | Gmail, Brevo, any SMTP server — and **several providers with automatic failover** |
 | [In-app inbox](docs/in-app-inbox.md) | A live notification inbox (bell icon) inside your own app |
+| [React inbox](packages/react/README.md) | `notifyhub-react`: `<Bell />`, `<Inbox />` and hooks |
 | [Sending notifications](docs/sending-notifications.md) | Endpoints, templates, idempotency, tracking delivery, errors |
 | [Node SDK](packages/node/README.md) | The `notifyhub` client: typed sends, retries, errors, inbox tokens |
 | [Configuration reference](docs/configuration.md) | Every `.env` setting with its default |
@@ -68,6 +69,7 @@ await nh.email.send({
 - **Email** through **SMTP** (Gmail, any server, Mailpit for local testing) and **Brevo**
 - **Provider failover** — list providers in order (`EMAIL_PROVIDERS=brevo,smtp`); if one fails, the next takes over
 - **In-app inbox** — messages appear **instantly** in your app over a WebSocket (Socket.IO + Redis), with an inbox API (list, unread count, mark read), secure per-user tokens and a [demo page](examples/inbox-demo/index.html)
+- **React inbox** — [`notifyhub-react`](packages/react): drop in `<Bell />` for a live unread badge and inbox list; light/dark themes, accessible, token refresh and reconnects built in, plus hooks for your own UI ([example app](examples/react-inbox))
 - **Reliable delivery** — queue per channel, retries with exponential backoff, dead-letter queue, idempotency keys
 - **Scales out** — run more workers or API instances with the same `.env`; load-tested at 20,000 notifications/min on a laptop ([details](docs/scaling.md#8-measured-performance))
 - **Delivery tracking** — every notification's status and full history
@@ -81,7 +83,7 @@ await nh.email.send({
 
 **Channels:** NotifyHub focuses on **email** and **in-app** only. SMS, push and chat apps are out of scope.
 
-**Planned** (see the [roadmap](docs/architecture.md#11-roadmap)): `<Inbox />` React component (`notifyhub-react`), subscribers and preferences, workflows, outbound webhooks, dashboard.
+**Planned** (see the [roadmap](docs/architecture.md#11-roadmap)): subscribers and preferences, workflows, outbound webhooks, dashboard.
 
 ---
 
@@ -164,13 +166,15 @@ and requests are still accepted while workers are down.
 ## Repository structure
 
 ```
-├── .github/workflows/ci.yml    # CI: lint, typecheck, tests, e2e, production Docker stack, Node SDK
+├── .github/workflows/ci.yml    # CI: lint, typecheck, tests, e2e, production Docker stack, Node + React SDKs
 ├── Dockerfile                  # Production image (API + worker + migrations)
 ├── docker/docker-compose.yml   # Development: PostgreSQL, MongoDB, Redis, Mailpit
 ├── docker/docker-compose.prod.yml  # Production: full stack, optional HTTPS (Caddy)
 ├── docs/                       # Guides (start at docs/README.md)
 ├── examples/inbox-demo/        # One-file live inbox page
+├── examples/react-inbox/       # Vite + React app using notifyhub-react
 ├── packages/node/              # Node SDK: the `notifyhub` npm package
+├── packages/react/             # React inbox: the `notifyhub-react` npm package
 ├── prisma/                     # PostgreSQL schema + migrations
 ├── src/
 │   ├── main.ts / worker.ts     # The two entry points: API and worker
@@ -209,9 +213,9 @@ and requests are still accepted while workers are down.
 - [x] **Foundation:** Docker Compose, accounts + API keys, Swagger
 - [x] **Async and reliable:** worker, BullMQ queues, retries + backoff, dead-letter queue, Bull Board, idempotency, status history
 - [x] **Channels and providers:** provider registry, SMTP + Brevo with failover, in-app inbox (email and in-app are the only channels)
-- [ ] **In-app and real-time:** ~~Socket.IO gateway~~ ✅, ~~inbox API~~ ✅, `<Inbox />` React component
+- [x] **In-app and real-time:** Socket.IO gateway, inbox API, `notifyhub-react` (`<Bell />`, `<Inbox />`, hooks)
 - [ ] **Smart features:** subscribers, workflows, delays, digests, preferences, quiet hours, ~~rate limiting~~ ✅, outbound webhooks
-- [ ] **Dashboard and SDK:** Next.js dashboard, template editor, logs explorer, ~~`notifyhub` (Node SDK)~~ ✅ (npm release with v0.1.0), `notifyhub-react`, demo app
+- [ ] **Dashboard and SDK:** Next.js dashboard, template editor, logs explorer, ~~`notifyhub` (Node SDK)~~ ✅ and ~~`notifyhub-react`~~ ✅ (npm release with v0.1.0), demo app
 - [ ] **Production polish:** ~~production Docker Compose + self-hosting guide~~ ✅, ~~load tests~~ ✅, ~~CI~~ ✅, OpenTelemetry, metrics, structured logging
 
 ---
@@ -222,7 +226,7 @@ and requests are still accepted while workers are down.
 2. Commit using [Conventional Commits](https://www.conventionalcommits.org/): `feat(providers): add SES email provider`
 3. Make sure these pass (CI runs the same checks on every pull request):
    `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`, `npm run test:e2e`
-   (changing the SDK? also `npm test` and `npm run typecheck` in `packages/node`)
+   (changing an SDK? also `npm test` and `npm run typecheck` in `packages/node` or `packages/react`)
 4. **Update the docs** for anything that changes setup, configuration or the API (see [docs/README.md](docs/README.md#keeping-these-docs-up-to-date))
 5. Open a pull request
 

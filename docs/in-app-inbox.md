@@ -115,6 +115,35 @@ disconnects. Fetch a new token and reconnect.
 
 ## 4. Show the inbox in the browser
 
+### With React: `notifyhub-react` (recommended)
+
+[`notifyhub-react`](../packages/react/README.md) gives you a ready-made bell
+with a live unread badge and the inbox list. It handles the REST calls, the
+WebSocket, token refresh and reconnects for you:
+
+```bash
+npm install notifyhub-react
+```
+
+```tsx
+import { Bell, NotifyHubProvider } from 'notifyhub-react';
+
+// Your backend's token endpoint from step 3.
+const getToken = () => fetch('/api/inbox-token').then((r) => r.json());
+
+<NotifyHubProvider key={user.id} baseUrl="https://notify.example.com" getToken={getToken}>
+  <Bell onNotificationClick={(m) => m.actionUrl && navigate(m.actionUrl)} />
+</NotifyHubProvider>
+```
+
+It comes styled (light and dark, themeable with CSS variables), is keyboard
+and screen-reader friendly, and offers hooks (`useNotifications()`,
+`useUnreadCount()`) to build your own UI. A complete Vite app with a token
+backend is in [`examples/react-inbox`](../examples/react-inbox).
+
+Not using React? The package's `InboxClient` works with any framework, or
+call the API below directly.
+
 ### Load messages (REST)
 
 All with `Authorization: Bearer <token>`:
@@ -169,12 +198,14 @@ socket.on('connect_error', (err) => {
 
 Every open tab of the same user receives the events.
 
-### Try it: the demo page
+### Try it: the demo pages
 
-[`examples/inbox-demo/index.html`](../examples/inbox-demo/index.html) is a
-complete inbox in one file. Open it in your browser (double-click it), paste
-a token from step 3, click **Connect**, then send messages from step 2 and
-watch them appear instantly.
+- [`examples/react-inbox`](../examples/react-inbox): a Vite + React app with
+  `<Bell />`, a token backend and a "send me a test notification" button.
+- [`examples/inbox-demo/index.html`](../examples/inbox-demo/index.html): a
+  complete inbox in one file, no build step. Open it in your browser (double-click it),
+  paste a token from step 3, click **Connect**, then send messages from
+  step 2 and watch them appear instantly.
 
 ## 5. Settings
 
