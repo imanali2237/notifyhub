@@ -3,6 +3,11 @@
 How your application talks to NotifyHub. Interactive docs with every field are
 also served by your installation at **`/docs`** (Swagger).
 
+> **Using Node.js?** The [`notifyhub`](../packages/node/README.md) client wraps
+> every endpoint below with types, typed errors and safe automatic retries:
+> `await nh.email.send({ to, subject, html })`. This page describes the HTTP
+> API underneath, for any language.
+
 - [Authentication](#authentication)
 - [Send an email](#send-an-email--post-v1emailsend)
 - [Send an in-app message](#send-an-in-app-message--post-v1in-appsend)

@@ -156,7 +156,7 @@ notifyhub/
 │   ├── core/                 # Shared domain types, DTOs, enums
 │   ├── providers/            # Provider interfaces + adapters (email, in-app)
 │   ├── templates/            # Handlebars/MJML rendering
-│   ├── sdk-node/             # notifyhub (npm)
+│   ├── node/                 # notifyhub (npm) ✅ built: packages/node
 │   └── inbox-react/          # notifyhub-react <Inbox />
 ├── examples/
 │   └── demo-shop/            # Tiny e-commerce app that uses the SDK (your live demo)
@@ -510,7 +510,8 @@ Free-tier limits of third-party providers (Brevo, Gmail, ...) change over time, 
 - [ ] Template editor with live preview (Handlebars + MJML)
 - [ ] Logs explorer with filters (status, channel, subscriber, date)
 - [ ] Stats: sent / failed / delivery rate per channel
-- [ ] Publish `notifyhub` (Node SDK) to npm
+- [x] `notifyhub` Node SDK (`packages/node`): typed sends, tracking, inbox tokens, typed errors, retries with idempotency, ESM + CJS, tested in CI
+- [ ] Publish `notifyhub` to npm (with the v0.1.0 release)
 - [ ] `examples/demo-shop` using the SDK end to end
 
 ### Phase 7 — Production polish (Week 12)

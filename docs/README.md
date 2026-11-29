@@ -16,6 +16,7 @@ your own server; your apps send notifications through its API.
 | [Email providers](email-providers.md) | Connect Gmail, Brevo or any SMTP server; use **several providers with automatic failover** |
 | [In-app inbox](in-app-inbox.md) | Show a live notification inbox (bell icon) inside your own app |
 | [Sending notifications](sending-notifications.md) | Call the API from your app: endpoints, templates, idempotency, tracking delivery, errors |
+| [Node SDK](../packages/node/README.md) | Send from Node.js with the typed `notifyhub` client instead of raw HTTP |
 | [Configuration reference](configuration.md) | Look up **every** `.env` setting, its default and what it does |
 | [Queues and workers](queues-and-workers.md) | Understand retries, the queue dashboard, concurrency and scaling |
 | [Scaling](scaling.md) | Handle more traffic: tuning, more workers, more API instances, load balancer, capacity planning, measured performance |
@@ -34,9 +35,10 @@ your own server; your apps send notifications through its API.
 | Reliability | Queue per channel, retries with exponential backoff, dead-letter queue, idempotency keys |
 | Tracking | `GET /v1/notifications/:id` with full status history |
 | Tools | Swagger docs (`/docs`), queue dashboard (`/queues`), Mailpit (`:8025`) |
-| Quality | ✅ CI on every pull request: lint, formatting, typecheck, unit + e2e tests, production Docker stack ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) |
+| Node SDK | ✅ `notifyhub` in [`packages/node`](../packages/node): sends, tracking, inbox tokens, typed errors, safe retries (npm release with v0.1.0) |
+| Quality | ✅ CI on every pull request: lint, formatting, typecheck, unit + e2e tests, production Docker stack, Node SDK ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) |
 | Deployment | ✅ Production Docker image + compose file, automatic migrations, optional HTTPS (Caddy), backups |
-| `<Inbox />` React component, SDK, dashboard | Planned |
+| `<Inbox />` React component, dashboard | Planned |
 | SMS, push, chat apps (Telegram, Slack…) | Not supported: NotifyHub is email + in-app only |
 
 ## Keeping these docs up to date
