@@ -133,7 +133,7 @@ sequenceDiagram
 
 | Component | Responsibility |
 |---|---|
-| **API Service** | REST API, API-key auth guard, DTO validation, idempotency, rate limiting per tenant, Swagger docs |
+| **API Service** | REST API, API-key auth guard, DTO validation, idempotency, rate limiting (per IP, email and API key), Swagger docs |
 | **Workflow Engine** | Resolves workflow steps (channel, delay, digest, fallback), applies subscriber preferences and quiet hours, renders templates |
 | **Channel Workers** | One BullMQ queue + worker per channel; isolated so a slow email provider never delays in-app messages |
 | **Provider Adapters** | Strategy pattern; each provider implements one interface; the operator enables providers and their order in `.env` |
@@ -371,7 +371,7 @@ Reliability checklist:
 - **Idempotency**: `SETNX idem:{tenantId}:{key}` in Redis with a 24h TTL, plus a unique index in Mongo as a second guard
 - **Retry only retryable errors**: providers return `retryable: false` for invalid email addresses
 - **Per-channel queues** with separate concurrency settings
-- **Per-tenant rate limiting** with a Redis sliding window (`@nestjs/throttler` with Redis storage, or your own)
+- **Rate limiting**: fixed-window counters in Redis (one atomic Lua script), per IP and per email for login, per IP for signup and verification, per API key for sending and subscriber tokens; `429` + `Retry-After`
 - **Graceful shutdown**: workers finish in-flight jobs on `SIGTERM`
 - **Digest**: first event creates a delayed job keyed by `{subscriber}:{workflow}`; later events append to a Redis list; when the job fires it sends one combined message
 - **Quiet hours**: compute delay from subscriber timezone and enqueue with `delay`
@@ -502,7 +502,7 @@ Free-tier limits of third-party providers (Brevo, Gmail, ...) change over time, 
 - [ ] Workflow steps: channel, delay, digest
 - [ ] Subscriber preferences per category and channel (email / in-app)
 - [ ] Quiet hours by timezone
-- [ ] Per-tenant rate limiting
+- [x] Rate limiting (login, signup, verification, sending, subscriber tokens), counters in Redis
 - [ ] Outbound webhooks with HMAC signatures and retries
 
 ### Phase 6 — Dashboard and SDK (Weeks 10–11)

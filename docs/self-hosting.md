@@ -129,6 +129,7 @@ would travel unencrypted. Two options:
    ```bash
    DOMAIN=notify.example.com
    API_BIND=127.0.0.1    # the API is then reachable only through Caddy
+   TRUST_PROXY=true      # rate limits use the client's IP, not Caddy's
    ```
 4. Start with the `https` profile:
    ```bash
@@ -145,7 +146,9 @@ too.
 Already running nginx, Traefik or a cloud load balancer? Keep `API_BIND=127.0.0.1`
 (if the proxy is on the same machine) and point it at port `3000`. It must
 pass **WebSocket upgrades** (for the inbox); see the nginx example in
-[Scaling](scaling.md#5-step-3-run-more-api-instances).
+[Scaling](scaling.md#5-step-3-run-more-api-instances). Set `TRUST_PROXY=true`
+and make sure the proxy sets `X-Forwarded-For`, so the
+[rate limits](configuration.md#rate-limiting) see each client's real IP.
 
 ## 7. Day-to-day operations
 
@@ -201,7 +204,7 @@ server. Test a restore once, before you need it.
 ## 10. Security checklist
 
 - [ ] All passwords and secrets in `.env.production` are long and random; the file is `chmod 600`
-- [ ] HTTPS in front of the API ([section 6](#6-https)), with `API_BIND=127.0.0.1`
+- [ ] HTTPS in front of the API ([section 6](#6-https)), with `API_BIND=127.0.0.1` and `TRUST_PROXY=true`
 - [ ] Server firewall: only 22 (SSH), 80 and 443 open
 - [ ] Admin account created right after the first start; `SIGNUP_ENABLED=false`
 - [ ] `CORS_ORIGINS` lists only your app(s), not `*`
@@ -210,7 +213,8 @@ server. Test a restore once, before you need it.
 
 Already handled by the setup: the databases are not reachable from outside
 Docker's network, Redis requires a password, containers run as a non-root
-user, and logs are rotated.
+user, logs are rotated, and login, signup and sending are
+[rate limited](configuration.md#rate-limiting).
 
 ## 11. Troubleshooting
 

@@ -117,6 +117,28 @@ Full guide: [in-app-inbox.md](in-app-inbox.md).
 |---|---|---|
 | `IDEMPOTENCY_TTL_SECONDS` | `86400` | A repeated `idempotencyKey` within this window is a duplicate (24 h) |
 
+## Rate limiting
+
+Limits are counted in Redis, so they hold across any number of API
+instances. Each limit is written `<requests>/<window>`, with the window in
+`s`, `m` or `h`: `10/15m` means at most 10 requests per 15 minutes. Counters
+start at the first request and reset when the window ends. Over the limit,
+the API answers `429` with a `Retry-After` header (seconds); every limited
+response also has `X-RateLimit-Limit`, `X-RateLimit-Remaining` and
+`X-RateLimit-Reset`.
+
+| Setting | Default | Description |
+|---|---|---|
+| `RATE_LIMIT_ENABLED` | `true` | `false` turns every limit below off |
+| `RATE_LIMIT_LOGIN` | `10/15m` | `POST /v1/auth/login`, counted **per IP** and, separately, **per email**: a login is refused when either has used up the limit |
+| `RATE_LIMIT_AUTH` | `20/15m` | `signup`, `verify-email` and `resend-otp`: per IP, each route counted on its own |
+| `RATE_LIMIT_SEND` | `12000/1m` | Sending, **per API key**, one budget shared by `/v1/events/trigger`, `/v1/email/send` and `/v1/in-app/send` (200 requests/s on average) |
+| `RATE_LIMIT_INBOX_TOKENS` | `600/1m` | `POST /v1/inbox/tokens`, per API key |
+| `TRUST_PROXY` | `false` | `true` when the API is **only** reachable through one reverse proxy (the built-in Caddy, nginx, a load balancer): the client's IP is then read from the `X-Forwarded-For` header the proxy adds. Leave `false` if clients reach the API directly, or they could fake their IP to dodge the per-IP limits. With it off behind a proxy, every client shares the proxy's IP and one per-IP limit |
+
+If Redis is unreachable, requests are let through (and a warning is logged)
+rather than refused.
+
 ## Queues and retries
 
 See [queues-and-workers.md](queues-and-workers.md) for how these interact.

@@ -58,6 +58,7 @@ curl -X POST http://localhost:3000/v1/email/send \
 - **Delivery tracking** — every notification's status and full history
 - **Templates** — Handlebars with automatic HTML escaping
 - **Accounts and API keys** — the first account is the admin; API keys are shown once and stored hashed
+- **Rate limiting** — login, signup and sending are limited per IP, email or API key, with counters in Redis shared by every API instance ([settings](docs/configuration.md#rate-limiting))
 - **Everything configurable via `.env`**, validated at startup
 - **Built-in tools** — Swagger API docs, queue dashboard (Bull Board), Mailpit test inbox
 - **Plug-and-play email providers** — a new email service (e.g. SES) is one class + one line
@@ -163,6 +164,7 @@ and requests are still accepted while workers are down.
 │   ├── channels/               # Channel definitions: email and in_app
 │   ├── providers/              # Provider contract, registry with failover, SMTP, Brevo, inbox
 │   ├── queues/                 # BullMQ setup + queue dashboard
+│   ├── rate-limit/             # @RateLimit() guard, counters in Redis
 │   ├── worker/                 # Job processors
 │   ├── templates/              # Handlebars rendering
 │   ├── config/                 # .env schema and defaults
@@ -191,9 +193,9 @@ and requests are still accepted while workers are down.
 - [x] **Async and reliable:** worker, BullMQ queues, retries + backoff, dead-letter queue, Bull Board, idempotency, status history
 - [x] **Channels and providers:** provider registry, SMTP + Brevo with failover, in-app inbox (email and in-app are the only channels)
 - [ ] **In-app and real-time:** ~~Socket.IO gateway~~ ✅, ~~inbox API~~ ✅, `<Inbox />` React component
-- [ ] **Smart features:** subscribers, workflows, delays, digests, preferences, quiet hours, rate limiting, outbound webhooks
+- [ ] **Smart features:** subscribers, workflows, delays, digests, preferences, quiet hours, ~~rate limiting~~ ✅, outbound webhooks
 - [ ] **Dashboard and SDK:** Next.js dashboard, template editor, logs explorer, `notifyhub` (Node SDK) and `notifyhub-react` on npm, demo app
-- [ ] **Production polish:** ~~production Docker Compose + self-hosting guide~~ ✅, ~~load tests~~ ✅, ~~CI~~ ✅, OpenTelemetry, metrics, structured logging, rate limiting
+- [ ] **Production polish:** ~~production Docker Compose + self-hosting guide~~ ✅, ~~load tests~~ ✅, ~~CI~~ ✅, OpenTelemetry, metrics, structured logging
 
 ---
 
