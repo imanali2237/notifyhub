@@ -1,0 +1,23 @@
+{
+  "name": "notifyhub-react-inbox-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently --names server,vite --kill-others \"node --env-file-if-exists=.env server.mjs\" \"vite\"",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "notifyhub": "file:../../packages/node",
+    "notifyhub-react": "file:../../packages/react",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "concurrently": "9.2.5",
+    "typescript": "6.0.3",
+    "vite": "8.3.6"
+  }
+}
