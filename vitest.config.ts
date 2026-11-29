@@ -8,7 +8,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.spec.ts'],
-    // packages/* (the SDKs) run their own tests.
-    exclude: ['**/node_modules/**', 'packages/**'],
+    // packages/* (the SDKs) and examples/* run their own tests.
+    exclude: ['**/node_modules/**', 'packages/**', 'examples/**'],
   },
 });
