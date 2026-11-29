@@ -8,6 +8,7 @@ import { EventsModule } from './events/events.module.js';
 import { HealthModule } from './health/health.module.js';
 import { InboxApiModule } from './inbox/inbox-api.module.js';
 import { NotificationsApiModule } from './notifications/notifications-api.module.js';
+import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { RedisModule } from './redis/redis.module.js';
 
 /** Root module of the API process (main.ts). The worker has its own: WorkerModule. */
@@ -18,6 +19,7 @@ import { RedisModule } from './redis/redis.module.js';
     PrismaModule, // PostgreSQL (config data)
     MongoModule, // MongoDB (notification logs)
     RedisModule, // Redis (OTPs, idempotency, rate limits)
+    RateLimitModule, // @RateLimit() on routes, counters in Redis
 
     // ── Features ──
     HealthModule, // GET /health
