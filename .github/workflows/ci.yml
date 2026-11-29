@@ -1,5 +1,5 @@
 # Runs on every pull request and every push to main.
-# Four jobs run in parallel; a PR should only be merged when all are green.
+# Five jobs run in parallel; a PR should only be merged when all are green.
 #
 #   checks   lint, formatting, typecheck, unit tests, build
 #   e2e      end-to-end tests against real PostgreSQL, MongoDB and Redis
@@ -8,6 +8,9 @@
 #   sdk      the Node SDK (packages/node): typecheck, unit tests, build, a
 #            fresh-project install, and integration tests against a running
 #            API + worker that send real email (Mailpit) and in-app messages
+#   react    the React inbox (packages/react): typecheck, tests, build, the
+#            example Vite app, and integration tests with real WebSockets
+#            against a running API + worker
 name: CI
 
 on:
@@ -218,6 +221,109 @@ jobs:
           npm install "$RUNNER_TEMP"/notifyhub-*.tgz
           node --input-type=module -e "import { NotifyHub, ValidationError } from 'notifyhub'; if (typeof NotifyHub !== 'function' || typeof ValidationError !== 'function') process.exit(1)"
           node -e "const { NotifyHub } = require('notifyhub'); if (typeof NotifyHub !== 'function') process.exit(1)"
+
+      - name: Start the API and worker
+        working-directory: .
+        run: |
+          npm ci
+          npx prisma migrate deploy
+          npm run build
+          nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          nohup node dist/worker.js > "$RUNNER_TEMP/worker.log" 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:3000/health; then echo; exit 0; fi
+            sleep 1
+          done
+          echo "API did not become healthy in time"
+          exit 1
+
+      - name: Create an account and API key
+        run: |
+          curl -sf -X POST http://localhost:3000/v1/auth/signup -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"ci-password-123","name":"CI","tenantName":"CI"}' > /dev/null
+          token=$(curl -sf -X POST http://localhost:3000/v1/auth/login -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"ci-password-123"}' | jq -r .accessToken)
+          key=$(curl -sf -X POST http://localhost:3000/v1/api-keys -H "Authorization: Bearer $token" \
+            -H 'Content-Type: application/json' -d '{"name":"ci","environment":"test"}' | jq -r .key)
+          echo "::add-mask::$key"
+          echo "NOTIFYHUB_API_KEY=$key" >> "$GITHUB_ENV"
+
+      - name: Integration tests against the running server
+        run: npm run test:integration
+        env:
+          NOTIFYHUB_URL: http://localhost:3000
+
+      - name: Server logs (on failure)
+        if: failure()
+        run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/worker.log"
+
+  react:
+    name: React SDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: notifyhub
+          POSTGRES_PASSWORD: notifyhub
+          POSTGRES_DB: notifyhub
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U notifyhub -d notifyhub"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      mongo:
+        image: mongo:7
+        env:
+          MONGO_INITDB_ROOT_USERNAME: notifyhub
+          MONGO_INITDB_ROOT_PASSWORD: notifyhub
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://notifyhub:notifyhub@localhost:5432/notifyhub
+      MONGO_URI: mongodb://notifyhub:notifyhub@localhost:27017/notifyhub?authSource=admin
+      REDIS_HOST: localhost
+      REDIS_PORT: "6379"
+      # Test-only values, not real secrets.
+      OTP_SECRET: ci-only-otp-secret-not-used-anywhere-else-0000
+      JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else-0000
+      EMAIL_PROVIDERS: "" # in-app only
+      EMAIL_VERIFICATION_REQUIRED: "false"
+    defaults:
+      run:
+        working-directory: packages/react
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            packages/node/package-lock.json
+            packages/react/package-lock.json
+            examples/react-inbox/package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      - name: Build the example Vite app against the package
+        working-directory: examples/react-inbox
+        run: |
+          (cd ../../packages/node && npm ci && npm run build)
+          npm ci
+          npm run build
 
       - name: Start the API and worker
         working-directory: .

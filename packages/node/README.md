@@ -131,8 +131,10 @@ app.get('/api/notifyhub-token', requireLogin, async (req, res) => {
 });
 ```
 
-The browser uses it as `Authorization: Bearer <token>` for the inbox API and
-as `auth: { token }` on the `/inbox` WebSocket. See the
+In React, hand this endpoint to [`notifyhub-react`](https://github.com/imanali2237/notifyhub/tree/main/packages/react)'s
+`getToken` and drop in `<Bell />`. Otherwise the browser uses the token as
+`Authorization: Bearer <token>` for the inbox API and as `auth: { token }` on
+the `/inbox` WebSocket. See the
 [in-app inbox guide](https://github.com/imanali2237/notifyhub/blob/main/docs/in-app-inbox.md).
 
 ## Errors

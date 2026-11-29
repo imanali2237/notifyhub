@@ -157,7 +157,7 @@ notifyhub/
 │   ├── providers/            # Provider interfaces + adapters (email, in-app)
 │   ├── templates/            # Handlebars/MJML rendering
 │   ├── node/                 # notifyhub (npm) ✅ built: packages/node
-│   └── inbox-react/          # notifyhub-react <Inbox />
+│   └── react/                # notifyhub-react <Bell /> <Inbox /> ✅ built: packages/react
 ├── examples/
 │   └── demo-shop/            # Tiny e-commerce app that uses the SDK (your live demo)
 ├── docker/
@@ -496,7 +496,7 @@ Free-tier limits of third-party providers (Brevo, Gmail, ...) change over time, 
 ### Phase 4 — In-app and real-time (Week 7)
 - [x] Socket.IO gateway with Redis adapter, subscriber auth via short-lived subscriber tokens
 - [x] Inbox API: list, unread count, mark read / mark all read
-- [ ] `notifyhub-react` `<Inbox />` component
+- [x] `notifyhub-react` (`packages/react`): `<Bell />`, `<Inbox />`, hooks, framework-agnostic `InboxClient`, token refresh, reconnects, themes, accessible
 
 ### Phase 5 — Smart features (Weeks 8–9)
 - [ ] Workflow steps: channel, delay, digest
