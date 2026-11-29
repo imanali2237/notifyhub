@@ -1,6 +1,7 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { corsOrigin } from './common/http/cors.js';
 import { setupSwagger } from './common/swagger/swagger.setup.js';
@@ -9,7 +10,7 @@ import { RedisIoAdapter } from './inbox/redis-io.adapter.js';
 import { setupBullBoard } from './queues/bull-board.setup.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
   // Validates every @Body() against its DTO class (class-validator decorators).
@@ -20,6 +21,10 @@ async function bootstrap() {
       transform: true, // turn the JSON into a real DTO instance (runs @Transform)
     }),
   );
+
+  // Behind ONE reverse proxy (Caddy, nginx), take the client's IP from the
+  // X-Forwarded-For header it adds. Used by the per-IP rate limits.
+  if (config.get('TRUST_PROXY')) app.set('trust proxy', 1);
 
   // Browsers may call the API from these websites (the in-app inbox UI).
   // Auth is by header (API key / Bearer token), never cookies.

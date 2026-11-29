@@ -23,6 +23,7 @@ and how to run several API and worker processes safely.
 | Email slow, CPU idle | Check `SMTP_POOL=true`; check your provider's rate limits |
 | API slow to answer, requests time out | Run **more API instances** behind a load balancer |
 | Provider errors like "too many connections" / "rate limit" | **Lower** concurrency or `SMTP_MAX_CONNECTIONS`, don't raise them |
+| Your app gets `429` from NotifyHub | One API key went over `RATE_LIMIT_SEND` (default 12,000/min). Raise it if the traffic is expected ([configuration](configuration.md#rate-limiting)) |
 
 Measured on one laptop: **one worker** sends **10,000 notifications per
 minute** on one channel; **two workers** handle email + in-app together
@@ -277,7 +278,9 @@ accept that peaks are delivered a little later (the queue absorbs them).
 Load tests on one laptop (8 cores, 14 GB RAM), with everything on the same
 machine: API, workers, PostgreSQL, MongoDB, Redis, Mailpit as the SMTP
 server, and the load generator. Each "request" is one
-`POST /v1/events/trigger`. Default settings unless noted.
+`POST /v1/events/trigger`. Default settings unless noted. (These tests
+predate rate limiting; to repeat the burst test with one API key, raise
+`RATE_LIMIT_SEND` above the default 12,000/min.)
 
 | Test | Load | Result |
 |---|---|---|

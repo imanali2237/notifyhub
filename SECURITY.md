@@ -72,9 +72,6 @@ setup, for example:
 - Problems in third-party services (Gmail, Brevo…); report those to the provider
 - Vulnerabilities in dependencies with no demonstrated impact on NotifyHub;
   report those upstream
-- Missing rate limiting on login and sending endpoints: a **known gap**,
-  planned on the [roadmap](README.md#roadmap). Until then, put a reverse
-  proxy with rate limiting in front of the API for internet-facing setups.
 - Volumetric denial of service
 
 ## Good-faith research
@@ -96,6 +93,9 @@ Security measures already built in, for reference:
 - API keys are stored only as SHA-256 hashes and shown once on creation
 - Passwords are hashed with argon2; login takes the same time for unknown emails
 - Verification codes expire, are limited to 5 attempts and have a resend cooldown
+- Rate limiting in Redis: login per IP and per email, signup and verification
+  per IP, sending and subscriber tokens per API key (`429` + `Retry-After`);
+  client IPs come from `X-Forwarded-For` only when `TRUST_PROXY=true`
 - Browser inbox access uses short-lived subscriber tokens scoped to one user,
   never an API key
 - Notification content in emails is HTML-escaped; inbox links must be

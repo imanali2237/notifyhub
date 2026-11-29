@@ -17,6 +17,7 @@ import {
 import { MessageResponseDto } from '../common/dto/message-response.dto.js';
 import { ApiErrorResponses } from '../common/swagger/api-error-responses.decorator.js';
 import { API_TAGS, JWT_SECURITY } from '../common/swagger/swagger.constants.js';
+import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
 import type { AuthUser } from './auth.interfaces.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
@@ -37,6 +38,7 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post('signup')
+  @RateLimit('signup')
   @ApiOperation({
     summary: 'Create an account and its tenant',
     description:
@@ -47,6 +49,7 @@ export class AuthController {
     400: 'Invalid body',
     403: 'Signup is disabled on this server',
     409: 'An account with this email already exists',
+    429: 'Too many signups from this IP (RATE_LIMIT_AUTH); see the Retry-After header',
   })
   signup(@Body() dto: SignupDto) {
     return this.auth.signup(dto);
@@ -54,6 +57,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @RateLimit('login')
   @ApiOperation({
     summary: 'Log in and get an access token (JWT)',
     description:
@@ -64,6 +68,7 @@ export class AuthController {
     400: 'Invalid body',
     401: 'Invalid email or password',
     403: 'Email not verified (only when EMAIL_VERIFICATION_REQUIRED=true)',
+    429: 'Too many login attempts from this IP or for this email (RATE_LIMIT_LOGIN); see the Retry-After header',
   })
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto);
@@ -81,6 +86,7 @@ export class AuthController {
 
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
+  @RateLimit('verifyEmail')
   @ApiOperation({
     summary: 'Verify your email with the 6-digit code',
     description:
@@ -89,7 +95,7 @@ export class AuthController {
   @ApiOkResponse({ type: MessageResponseDto })
   @ApiErrorResponses({
     400: 'Invalid or expired code, or verification is turned off',
-    429: 'Too many wrong attempts — request a new code',
+    429: 'Too many wrong attempts — request a new code; or too many requests from this IP (RATE_LIMIT_AUTH, see the Retry-After header)',
   })
   verifyEmail(@Body() dto: VerifyEmailDto) {
     return this.auth.verifyEmail(dto);
@@ -97,6 +103,7 @@ export class AuthController {
 
   @Post('resend-otp')
   @HttpCode(HttpStatus.OK)
+  @RateLimit('resendOtp')
   @ApiOperation({
     summary: 'Email a new verification code',
     description:
@@ -105,7 +112,7 @@ export class AuthController {
   @ApiOkResponse({ type: MessageResponseDto })
   @ApiErrorResponses({
     400: 'Invalid body, or verification is turned off',
-    429: 'Wait before requesting another code',
+    429: 'Wait before requesting another code; or too many requests from this IP (RATE_LIMIT_AUTH, see the Retry-After header)',
   })
   resendOtp(@Body() dto: ResendOtpDto) {
     return this.auth.resendVerificationCode(dto.email);

@@ -15,6 +15,7 @@ import {
   API_KEY_SECURITY,
   API_TAGS,
 } from '../common/swagger/swagger.constants.js';
+import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
 import { TriggerResponseDto } from './dto/responses/trigger.response.js';
 import { TriggerEventDto } from './dto/trigger-event.dto.js';
 import { EventsService } from './events.service.js';
@@ -28,6 +29,7 @@ export class EventsController {
   constructor(private readonly events: EventsService) {}
 
   @Post('trigger')
+  @RateLimit('send')
   @ApiOperation({
     summary: 'Trigger a notification',
     description: [
@@ -51,6 +53,7 @@ export class EventsController {
   @ApiErrorResponses({
     400: 'Invalid body, unknown or disabled channel, missing recipient address (e.g. to.email for the email channel), or invalid template syntax',
     401: 'Missing, invalid or revoked API key',
+    429: 'Too many requests for this API key (RATE_LIMIT_SEND, shared by all sending endpoints); see the Retry-After header',
     503: 'Queue/Redis temporarily unavailable — safe to retry',
   })
   async trigger(

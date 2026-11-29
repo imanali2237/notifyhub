@@ -278,6 +278,7 @@ Errors have this shape:
 | `400` | Invalid body; unknown field; missing `to.email`; no `html`/`text`; empty in-app `body`; bad `actionUrl`; template syntax error; **channel not enabled** on this server | Fix the request (or the server's [providers](email-providers.md)). Don't retry unchanged |
 | `401` | Missing, invalid or revoked API key | Check the `x-api-key` header |
 | `404` | Notification not found, or it belongs to another tenant | Check the id and the key |
+| `429` | Too many requests for this API key: `RATE_LIMIT_SEND` (default 12,000 per minute, shared by all three sending endpoints) or `RATE_LIMIT_INBOX_TOKENS`. Nothing was saved | Wait the number of seconds in the `Retry-After` header, then retry with the same `idempotencyKey` |
 | `503` | Redis / queue temporarily unavailable — nothing was saved | Retry with backoff, using the same `idempotencyKey` |
 
 ---
@@ -308,3 +309,10 @@ Errors have this shape:
 | `GET` | `/health` | — | `{ status, services: { postgres, mongo, redis } }` |
 
 JWT = `Authorization: Bearer <accessToken>` from login.
+
+Login, signup, verification, sending and subscriber-token routes are
+[rate limited](configuration.md#rate-limiting): over the limit they answer
+`429` with a `Retry-After` header. Their responses carry
+`X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`
+(seconds until the counter resets), so a busy client can slow down before
+it hits the limit.

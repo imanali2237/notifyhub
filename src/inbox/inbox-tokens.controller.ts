@@ -21,6 +21,7 @@ import {
   API_TAGS,
 } from '../common/swagger/swagger.constants.js';
 import type { Env } from '../config/env.js';
+import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
 import { CreateInboxTokenDto } from './dto/create-inbox-token.dto.js';
 import { InboxTokenResponseDto } from './dto/responses/inbox.responses.js';
 import { InboxTokenService } from './inbox-token.service.js';
@@ -41,6 +42,7 @@ export class InboxTokensController {
   }
 
   @Post('tokens')
+  @RateLimit('inboxTokens')
   @ApiOperation({
     summary: 'Create a subscriber token (for the inbox UI)',
     description: [
@@ -54,6 +56,7 @@ export class InboxTokensController {
   @ApiErrorResponses({
     400: 'Invalid body, or the in-app channel is not enabled on this server',
     401: 'Missing, invalid or revoked API key',
+    429: 'Too many tokens created with this API key (RATE_LIMIT_INBOX_TOKENS); see the Retry-After header',
   })
   async create(
     @CurrentTenant() ctx: ApiKeyContext,

@@ -15,6 +15,7 @@ import {
   API_KEY_SECURITY,
   API_TAGS,
 } from '../common/swagger/swagger.constants.js';
+import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
 import { TriggerResponseDto } from './dto/responses/trigger.response.js';
 import { SendInAppDto } from './dto/send-in-app.dto.js';
 import { EventsService } from './events.service.js';
@@ -33,6 +34,7 @@ export class InAppController {
   constructor(private readonly events: EventsService) {}
 
   @Post('send')
+  @RateLimit('send')
   @ApiOperation({
     summary: 'Send an in-app message',
     description: [
@@ -56,6 +58,7 @@ export class InAppController {
   @ApiErrorResponses({
     400: 'Invalid body, in-app channel not enabled, empty body, bad actionUrl, or invalid template syntax',
     401: 'Missing, invalid or revoked API key',
+    429: 'Too many requests for this API key (RATE_LIMIT_SEND, shared by all sending endpoints); see the Retry-After header',
     503: 'Queue/Redis temporarily unavailable — safe to retry',
   })
   async send(
