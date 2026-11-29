@@ -88,16 +88,24 @@ curl -X POST http://localhost:3000/v1/inbox/tokens \
 # → 201 { "token": "eyJhbGciOi...", "subscriberId": "user_123", "expiresAt": "2026-11-12T09:00:00.000Z" }
 ```
 
-For example, in an Express backend:
+For example, in an Express backend with the [Node SDK](../packages/node/README.md):
 
 ```js
+import { NotifyHub } from 'notifyhub';
+const nh = new NotifyHub({ apiKey: process.env.NOTIFYHUB_API_KEY, baseUrl: NOTIFYHUB_URL });
+
 app.get('/api/inbox-token', requireLogin, async (req, res) => {
-  const r = await fetch(`${NOTIFYHUB_URL}/v1/inbox/tokens`, {
-    method: 'POST',
-    headers: { 'x-api-key': process.env.NOTIFYHUB_API_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ subscriberId: req.user.id }),
-  });
-  res.json(await r.json());
+  res.json(await nh.inbox.createToken(req.user.id));
+});
+```
+
+Without the SDK it's one request:
+
+```js
+const r = await fetch(`${NOTIFYHUB_URL}/v1/inbox/tokens`, {
+  method: 'POST',
+  headers: { 'x-api-key': process.env.NOTIFYHUB_API_KEY, 'content-type': 'application/json' },
+  body: JSON.stringify({ subscriberId: req.user.id }),
 });
 ```
 
