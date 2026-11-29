@@ -54,6 +54,14 @@ export const DEFAULTS = {
   // ── API keys ──
   API_KEYS_MAX_ACTIVE_PER_TENANT: 20,
 
+  // ── Rate limiting (format: <requests>/<window>, window in s, m or h) ──
+  TRUST_PROXY: false, // true only when a reverse proxy (Caddy, nginx) is in front
+  RATE_LIMIT_ENABLED: true,
+  RATE_LIMIT_LOGIN: '10/15m', // per IP and, separately, per email
+  RATE_LIMIT_AUTH: '20/15m', // signup, verify-email, resend-otp: per IP, per route
+  RATE_LIMIT_SEND: '12000/1m', // trigger + email/send + in-app/send: per API key, shared
+  RATE_LIMIT_INBOX_TOKENS: '600/1m', // POST /v1/inbox/tokens: per API key
+
   // ── Health ──
   HEALTH_PROBE_TIMEOUT_MS: 2000,
 

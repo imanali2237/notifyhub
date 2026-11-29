@@ -124,3 +124,31 @@ describe('validateEnv — in-app inbox and CORS', () => {
     ).toThrow(/INBOX_TOKEN_EXPIRES_IN must look like/);
   });
 });
+
+describe('validateEnv — rate limits', () => {
+  it('defaults', () => {
+    const env = validateEnv(base);
+    expect(env.RATE_LIMIT_ENABLED).toBe(true);
+    expect(env.TRUST_PROXY).toBe(false);
+    expect(env.RATE_LIMIT_LOGIN).toEqual({ limit: 10, windowSeconds: 900 });
+    expect(env.RATE_LIMIT_SEND).toEqual({ limit: 12000, windowSeconds: 60 });
+  });
+
+  it('parses <requests>/<window>; empty means the default', () => {
+    const env = validateEnv({
+      ...base,
+      RATE_LIMIT_LOGIN: '5/30s',
+      RATE_LIMIT_SEND: '',
+    });
+    expect(env.RATE_LIMIT_LOGIN).toEqual({ limit: 5, windowSeconds: 30 });
+    expect(env.RATE_LIMIT_SEND).toEqual({ limit: 12000, windowSeconds: 60 });
+  });
+
+  it('rejects a malformed value', () => {
+    for (const value of ['10', '10/15', '0/1m', '10/0m', 'ten/1m', '10/1d']) {
+      expect(() => validateEnv({ ...base, RATE_LIMIT_AUTH: value })).toThrow(
+        /RATE_LIMIT_AUTH/,
+      );
+    }
+  });
+});

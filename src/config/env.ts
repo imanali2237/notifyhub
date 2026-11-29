@@ -4,6 +4,7 @@ import {
   EMAIL_PROVIDER_IDS,
   EMAIL_PROVIDER_REQUIRED_SETTINGS,
 } from '../providers/email/email-provider.constants.js';
+import { parseRateLimit } from '../rate-limit/rate-limit.parse.js';
 import { DEFAULTS } from './config.defaults.js';
 
 // Small helpers so every setting reads the same way.
@@ -24,6 +25,22 @@ const optionalInt = () =>
     (v) => (v === '' ? undefined : v),
     z.coerce.number().int().positive().optional(),
   );
+/** "10/15m" → { limit: 10, windowSeconds: 900 }. */
+const rateLimit = (fallback: string) =>
+  z
+    .preprocess((v) => (v === '' ? undefined : v), z.string().optional())
+    .transform((v, ctx) => {
+      const parsed = parseRateLimit(v ?? fallback);
+      if (!parsed) {
+        ctx.addIssue({
+          code: 'custom',
+          message:
+            'must look like <requests>/<window>, e.g. 10/15m, 600/1m or 1000/1h',
+        });
+        return z.NEVER;
+      }
+      return parsed;
+    });
 /**
  * Comma-separated list of provider ids, e.g. "brevo,smtp" → ['brevo', 'smtp'].
  * Order matters (failover order). Empty → [] (channel disabled).
@@ -168,6 +185,17 @@ export const envSchema = z
     API_KEYS_MAX_ACTIVE_PER_TENANT: int(
       DEFAULTS.API_KEYS_MAX_ACTIVE_PER_TENANT,
     ),
+
+    // ── Rate limiting ──
+    // true → trust X-Forwarded-For from ONE reverse proxy in front (Caddy, nginx)
+    // to find the client's IP. Leave false when the API is reached directly,
+    // otherwise clients could fake their IP and dodge the per-IP limits.
+    TRUST_PROXY: bool(DEFAULTS.TRUST_PROXY),
+    RATE_LIMIT_ENABLED: bool(DEFAULTS.RATE_LIMIT_ENABLED),
+    RATE_LIMIT_LOGIN: rateLimit(DEFAULTS.RATE_LIMIT_LOGIN),
+    RATE_LIMIT_AUTH: rateLimit(DEFAULTS.RATE_LIMIT_AUTH),
+    RATE_LIMIT_SEND: rateLimit(DEFAULTS.RATE_LIMIT_SEND),
+    RATE_LIMIT_INBOX_TOKENS: rateLimit(DEFAULTS.RATE_LIMIT_INBOX_TOKENS),
 
     // ── Health ──
     HEALTH_PROBE_TIMEOUT_MS: int(DEFAULTS.HEALTH_PROBE_TIMEOUT_MS),
