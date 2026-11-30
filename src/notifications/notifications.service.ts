@@ -8,6 +8,9 @@ import type {
 } from './notifications.interfaces.js';
 import { Notification } from './schemas/notification.schema.js';
 
+/** What a duplicate trigger needs to answer with the original notifications. */
+const DUPLICATE_PROJECTION = { channel: 1, transactionId: 1 } as const;
+
 /**
  * All reads/writes of the notifications collection. Used by both processes:
  * the API creates notifications, the worker moves them through their lifecycle.
@@ -50,13 +53,13 @@ export class NotificationsService {
   /** All notifications (one per channel) created by one trigger. */
   findByTransaction(tenantId: string, transactionId: string) {
     return this.model
-      .find({ tenantId, transactionId }, { channel: 1, transactionId: 1 })
+      .find({ tenantId, transactionId }, DUPLICATE_PROJECTION)
       .lean();
   }
 
   findByIdempotencyKey(tenantId: string, idempotencyKey: string) {
     return this.model
-      .find({ tenantId, idempotencyKey }, { channel: 1, transactionId: 1 })
+      .find({ tenantId, idempotencyKey }, DUPLICATE_PROJECTION)
       .lean();
   }
 
