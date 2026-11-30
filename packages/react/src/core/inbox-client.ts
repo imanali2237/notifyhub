@@ -24,7 +24,8 @@ interface Page {
   nextCursor: string | null;
 }
 
-const INITIAL_STATE: InboxState = {
+/** Before start(), and what hooks show outside a provider or during SSR. */
+export const INITIAL_STATE: InboxState = {
   status: 'idle',
   messages: [],
   unreadCount: 0,

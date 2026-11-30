@@ -291,6 +291,27 @@ describe('provider and hooks', () => {
     expect(screen.getByTestId('count')).toHaveTextContent('0');
   });
 
+  it('useNotifications returns the same object until the state changes', async () => {
+    const results: ReturnType<typeof useNotifications>[] = [];
+    function Probe({ n }: { n: number }) {
+      results.push(useNotifications());
+      return <span data-testid="n">{n}</span>;
+    }
+    const { rerender } = wrap(<Probe n={1} />);
+    await waitFor(() => expect(results.at(-1)?.status).toBe('ready'));
+    const before = results.at(-1);
+    rerender(
+      <NotifyHubProvider
+        baseUrl="https://notify.example.com"
+        getToken={getToken}
+      >
+        <Probe n={2} />
+      </NotifyHubProvider>,
+    );
+    expect(screen.getByTestId('n')).toHaveTextContent('2');
+    expect(results.at(-1)).toBe(before);
+  });
+
   it('hooks outside the provider throw a clear error', () => {
     const Lonely = () => <>{useUnreadCount()}</>;
     vi.spyOn(console, 'error').mockImplementation(() => {});
