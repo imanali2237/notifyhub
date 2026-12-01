@@ -106,28 +106,17 @@ export class NotifyHub {
     };
     this.notifications = {
       get: (id, opts) =>
-        request<Notification>(this.http, {
-          method: 'GET',
-          path: `/v1/notifications/${encodeURIComponent(id)}`,
-          ...opts,
-        }),
+        this.get<Notification>(
+          `/v1/notifications/${encodeURIComponent(id)}`,
+          opts,
+        ),
     };
     this.inbox = {
       createToken: (subscriberId, opts) =>
-        request<InboxToken>(this.http, {
-          method: 'POST',
-          path: '/v1/inbox/tokens',
-          body: { subscriberId },
-          ...opts,
-        }),
+        this.post<InboxToken>('/v1/inbox/tokens', { subscriberId }, opts),
     };
     this.apiKeys = {
-      current: (opts) =>
-        request<ApiKeyInfo>(this.http, {
-          method: 'GET',
-          path: '/v1/api-keys/current',
-          ...opts,
-        }),
+      current: (opts) => this.get<ApiKeyInfo>('/v1/api-keys/current', opts),
     };
   }
 
@@ -160,15 +149,22 @@ export class NotifyHub {
     input: object & { idempotencyKey?: string },
     options?: RequestOptions,
   ): Promise<TriggerResult> {
-    const body = {
-      ...input,
-      idempotencyKey: input.idempotencyKey ?? randomUUID(),
-    };
-    return request<TriggerResult>(this.http, {
-      method: 'POST',
+    return this.post<TriggerResult>(
       path,
-      body,
-      ...options,
-    });
+      { ...input, idempotencyKey: input.idempotencyKey ?? randomUUID() },
+      options,
+    );
+  }
+
+  private get<T>(path: string, options?: RequestOptions): Promise<T> {
+    return request<T>(this.http, { method: 'GET', path, ...options });
+  }
+
+  private post<T>(
+    path: string,
+    body: unknown,
+    options?: RequestOptions,
+  ): Promise<T> {
+    return request<T>(this.http, { method: 'POST', path, body, ...options });
   }
 }

@@ -52,8 +52,12 @@ export class EventsService {
     ctx: ApiKeyContext,
     dto: TriggerEventDto,
   ): Promise<TriggerResult> {
-    const channels = this.requestedChannels(dto);
-    channels.forEach((channel) => this.validateChannel(channel, dto));
+    // Each channel's content, copied once: validated now, saved below.
+    const contents = this.requestedChannels(dto).map((channel) => {
+      const content = this.contentFor(channel, dto);
+      this.validateChannel(channel, dto, content);
+      return { channel, content };
+    });
 
     const transactionId = randomUUID();
     const idemKey = dto.idempotencyKey
@@ -72,18 +76,20 @@ export class EventsService {
     }
 
     // ── Save one notification per channel (status: queued) ──
-    const inputs: CreateNotificationInput[] = channels.map((channel) => ({
-      _id: new Types.ObjectId(),
-      transactionId,
-      tenantId: ctx.tenantId,
-      environment: ctx.environment,
-      event: dto.event,
-      channel,
-      recipient: dto.to,
-      payload: dto.payload ?? {},
-      content: this.contentFor(channel, dto),
-      idempotencyKey: dto.idempotencyKey,
-    }));
+    const inputs: CreateNotificationInput[] = contents.map(
+      ({ channel, content }) => ({
+        _id: new Types.ObjectId(),
+        transactionId,
+        tenantId: ctx.tenantId,
+        environment: ctx.environment,
+        event: dto.event,
+        channel,
+        recipient: dto.to,
+        payload: dto.payload ?? {},
+        content,
+        idempotencyKey: dto.idempotencyKey,
+      }),
+    );
 
     try {
       await this.notifications.createMany(inputs);
@@ -96,19 +102,23 @@ export class EventsService {
       throw err;
     }
 
-    // ── Enqueue each notification on its channel's queue ──
+    // ── Enqueue each notification on its channel's queue (in parallel) ──
     try {
-      for (const { _id, channel } of inputs) {
-        await this.queue.enqueue(channel, _id.toHexString());
-      }
+      await Promise.all(
+        inputs.map(({ _id, channel }) =>
+          this.queue.enqueue(channel, _id.toHexString()),
+        ),
+      );
     } catch (err) {
       this.logger.error(
         `Could not enqueue ${transactionId}: ${(err as Error).message}`,
       );
       // Undo everything, so the client can simply retry the same request
       // (otherwise the retry would hit the idempotency guards as a "duplicate").
-      await this.notifications.deleteMany(inputs.map((n) => n._id));
-      if (idemKey) await this.redis.del(idemKey);
+      await Promise.all([
+        this.notifications.deleteMany(inputs.map((n) => n._id)),
+        idemKey ? this.redis.del(idemKey) : undefined,
+      ]);
       throw new ServiceUnavailableException('Queue unavailable, please retry');
     }
 
@@ -180,7 +190,11 @@ export class EventsService {
   }
 
   /** Generic checks, driven by the channel's handler. */
-  private validateChannel(channel: Channel, dto: TriggerEventDto): void {
+  private validateChannel(
+    channel: Channel,
+    dto: TriggerEventDto,
+    content: ChannelContent,
+  ): void {
     const handler = CHANNEL_HANDLERS[channel];
 
     // 0. The operator configured at least one provider for this channel.
@@ -198,7 +212,6 @@ export class EventsService {
     }
 
     // 2. Channel-specific content rules.
-    const content = this.contentFor(channel, dto);
     const error = handler.validateContent(content);
     if (error) throw new BadRequestException(error);
 

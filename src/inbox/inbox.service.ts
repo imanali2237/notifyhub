@@ -77,11 +77,16 @@ export class InboxService {
     id: string,
   ): Promise<InboxMessageView | null> {
     if (!isValidObjectId(id)) return null;
-    await this.model.updateOne(
-      { _id: id, ...sub, readAt: null },
-      { readAt: new Date() },
-    );
-    const doc = await this.model.findOne({ _id: id, ...sub }).lean();
+    // One round trip for the usual case (an unread message); a second read
+    // only when it was already read or doesn't exist.
+    const doc =
+      (await this.model
+        .findOneAndUpdate(
+          { _id: id, ...sub, readAt: null },
+          { readAt: new Date() },
+          { returnDocument: 'after' },
+        )
+        .lean()) ?? (await this.model.findOne({ _id: id, ...sub }).lean());
     return doc ? toInboxMessageView(doc) : null;
   }
 

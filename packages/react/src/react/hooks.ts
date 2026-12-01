@@ -1,18 +1,10 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
+import { INITIAL_STATE } from '../core/inbox-client.js';
 import type { InboxMessage, InboxState } from '../core/types.js';
 import { useNotifyHubContext } from './context.js';
 
-const IDLE: InboxState = {
-  status: 'idle',
-  messages: [],
-  unreadCount: 0,
-  hasMore: false,
-  loadingMore: false,
-  error: null,
-  connected: false,
-};
 const noopSubscribe = () => () => {};
-const getIdle = () => IDLE;
+const getIdle = () => INITIAL_STATE;
 
 export interface UseNotificationsResult extends InboxState {
   /** Loads older messages (when `hasMore`). */
@@ -32,24 +24,19 @@ export function useNotifications(): UseNotificationsResult {
     getIdle,
   );
 
-  const loadMore = useCallback(
-    () => client?.loadMore() ?? Promise.resolve(),
-    [client],
-  );
-  const markRead = useCallback(
-    (id: string) => client?.markRead(id) ?? Promise.resolve(),
-    [client],
-  );
-  const markAllRead = useCallback(
-    () => client?.markAllRead() ?? Promise.resolve(),
-    [client],
-  );
-  const reload = useCallback(
-    () => client?.reload() ?? Promise.resolve(),
-    [client],
-  );
+  // Stable actions per client, and a result object that only changes when the
+  // state does, so it is safe to use in effect dependencies.
+  const actions = useMemo(() => {
+    const done = () => Promise.resolve();
+    return {
+      loadMore: () => client?.loadMore() ?? done(),
+      markRead: (id: string) => client?.markRead(id) ?? done(),
+      markAllRead: () => client?.markAllRead() ?? done(),
+      reload: () => client?.reload() ?? done(),
+    };
+  }, [client]);
 
-  return { ...state, loadMore, markRead, markAllRead, reload };
+  return useMemo(() => ({ ...state, ...actions }), [state, actions]);
 }
 
 /** Just the unread count, e.g. for your own badge. Re-renders only when it changes. */

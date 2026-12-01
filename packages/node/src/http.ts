@@ -154,8 +154,8 @@ async function readBody(res: Response): Promise<unknown> {
 
 /** Retry-After in seconds (integer form; the date form is rare and ignored). */
 function parseRetryAfter(res: Response): number | undefined {
-  const value = Number(res.headers.get('retry-after'));
-  return Number.isFinite(value) && value >= 0 && res.headers.has('retry-after')
-    ? value
-    : undefined;
+  const header = res.headers.get('retry-after');
+  if (header === null || header.trim() === '') return undefined;
+  const value = Number(header);
+  return Number.isFinite(value) && value >= 0 ? value : undefined;
 }
