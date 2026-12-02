@@ -45,6 +45,12 @@ export interface ChannelHandler<TMessage = unknown> {
   /** Extra rules beyond the DTO. Return an error message, or null if valid. */
   validateContent(content: ChannelContent): string | null;
 
+  /**
+   * Rules for the RENDERED content, where payload values are filled in
+   * (checked by the worker; a failure fails the notification). Optional.
+   */
+  validateRendered?(rendered: ChannelContent): string | null;
+
   /** Turns rendered content into the message the channel's providers accept. */
   buildMessage(
     address: string,

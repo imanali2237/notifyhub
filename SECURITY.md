@@ -99,7 +99,8 @@ Security measures already built in, for reference:
 - Browser inbox access uses short-lived subscriber tokens scoped to one user,
   never an API key
 - Notification content in emails is HTML-escaped; inbox links must be
-  `http(s)` or relative paths
+  `http(s)` URLs or paths in your app, checked again after the payload is
+  filled in (no `javascript:` links, no redirects to other sites)
 - Provider credentials live only in the server's `.env`, never in the
   database or API responses
 - Every response carries security headers (Content-Security-Policy,

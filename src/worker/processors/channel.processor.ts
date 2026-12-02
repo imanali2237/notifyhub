@@ -103,6 +103,9 @@ export abstract class ChannelProcessor
     } catch (err) {
       return fail(`Template error: ${(err as Error).message}`); // retrying won't fix it
     }
+    // e.g. a payload value that turns actionUrl into a link to another site
+    const invalid = handler.validateRendered?.(rendered);
+    if (invalid) return fail(invalid);
 
     // 2. Send through the channel's providers, in the operator's failover order.
     const result = await this.providers.send(
