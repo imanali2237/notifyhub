@@ -62,6 +62,26 @@ beforeEach(() => {
   setSleep(async (ms) => void delays.push(ms));
 });
 
+describe('redirects', () => {
+  it('are never followed, so the API key never leaves for another host', async () => {
+    const { fetch, calls } = mockFetch({
+      status: 301,
+      headers: { location: 'https://elsewhere.example.net/v1/email/send' },
+    });
+    const err = await client(fetch)
+      .apiKeys.current()
+      .catch((e: unknown) => e);
+
+    expect(calls[0].init.redirect).toBe('manual');
+    expect(calls).toHaveLength(1); // not retried either
+    expect(err).toBeInstanceOf(NotifyHubError);
+    expect((err as NotifyHubError).status).toBe(301);
+    expect((err as Error).message).toMatch(
+      /redirect to https:\/\/elsewhere\.example\.net.*Set baseUrl/,
+    );
+  });
+});
+
 describe('constructor', () => {
   it('requires apiKey and an http(s) baseUrl', () => {
     const { fetch } = mockFetch({ body: {} });

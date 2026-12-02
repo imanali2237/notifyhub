@@ -153,6 +153,11 @@ and `body`.
 | `ConnectionError` | The server couldn't be reached | Yes |
 | `TimeoutError` | No response within `timeoutMs` (extends `ConnectionError`) | Yes |
 
+Redirects are never followed: the client would otherwise resend your API key
+to wherever the redirect points. A `3xx` answer throws a `NotifyHubError`
+(with `status`) telling you to set `baseUrl` to the server's final address,
+e.g. `https://` instead of `http://`.
+
 ```ts
 import { NotifyHub, RateLimitError, ValidationError } from 'notifyhub';
 

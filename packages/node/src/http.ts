@@ -113,6 +113,9 @@ async function attemptOnce<T>(
         ...(req.body !== undefined && { 'content-type': 'application/json' }),
       },
       body: req.body !== undefined ? JSON.stringify(req.body) : undefined,
+      // Never follow redirects: fetch would resend the x-api-key header (and
+      // the body) to wherever the redirect points, even another host.
+      redirect: 'manual',
       signal,
     });
   } catch (err) {
@@ -132,6 +135,15 @@ async function attemptOnce<T>(
     );
   }
 
+  if (isRedirect(res)) {
+    const location = res.headers.get('location');
+    throw new NotifyHubError(
+      `NotifyHub answered with a redirect${location ? ` to ${location}` : ''}. ` +
+        'Set baseUrl to the final address (e.g. https://...): the API key is never sent to a redirect target.',
+      { status: res.status },
+    );
+  }
+
   const body = await readBody(res);
   if (res.ok) return body as T;
   throw errorFromResponse(
@@ -139,6 +151,13 @@ async function attemptOnce<T>(
     body,
     res.statusText,
     parseRetryAfter(res),
+  );
+}
+
+function isRedirect(res: Response): boolean {
+  // 'opaqueredirect' is what a browser-like fetch returns for redirect: 'manual'.
+  return (
+    res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)
   );
 }
 
