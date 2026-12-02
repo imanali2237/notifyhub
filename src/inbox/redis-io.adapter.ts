@@ -7,6 +7,9 @@ import type { Server, ServerOptions } from 'socket.io';
 import type { Env } from '../config/env.js';
 import { corsOrigin } from '../common/http/cors.js';
 
+/** Largest message a client may send (the handshake carries its token). */
+const SOCKET_MAX_MESSAGE_BYTES = 16 * 1024;
+
 /**
  * Socket.IO with the Redis adapter. Two jobs:
  *  1. Messages published by ANY process (the worker's InboxRealtimeService)
@@ -31,6 +34,10 @@ export class RedisIoAdapter extends IoAdapter {
     const server = super.createIOServer(port, {
       ...options,
       cors: { origin: corsOrigin(this.config.get('CORS_ORIGINS')) },
+      // Browsers only receive on the inbox socket; the largest thing they
+      // send is the handshake with their token. Socket.IO's default (1 MB
+      // per message) would let anyone make the server buffer far more.
+      maxHttpBufferSize: SOCKET_MAX_MESSAGE_BYTES,
     } as ServerOptions) as Server;
 
     if (!this.pub || !this.sub) {

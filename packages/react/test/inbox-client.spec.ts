@@ -304,6 +304,12 @@ describe('isSafeActionUrl', () => {
     'orders',
     '',
     null,
+    // Look like paths, but browsers open them as another site:
+    '/\\evil.com',
+    '/\t/evil.com',
+    '/\n/evil.com',
+    ' javascript:alert(1)',
+    'https:/\\evil.com',
   ])('blocks %j', (u) => {
     expect(isSafeActionUrl(u)).toBe(false);
   });

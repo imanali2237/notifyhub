@@ -57,6 +57,26 @@ describe('InboxTokenService', () => {
     ).rejects.toThrow();
   });
 
+  it('rejects a token signed with another algorithm', async () => {
+    const service = makeService();
+    const { token } = await service.issue(tenant, 'user_1');
+    const [, payload] = token.split('.');
+    const header = (alg: string) =>
+      Buffer.from(JSON.stringify({ alg, typ: 'JWT' })).toString('base64url');
+
+    // alg "none": no signature at all
+    await expect(
+      service.verify(`${header('none')}.${payload}.`),
+    ).rejects.toThrow();
+    // HS512 with the right key is still refused: only HS256 is accepted
+    const key = (service as unknown as { key: string }).key;
+    const hs512 = await new JwtService({}).signAsync(
+      { sub: 'user_1', tid: 't1', env: 'live' },
+      { secret: key, algorithm: 'HS512', audience: 'notifyhub:inbox' },
+    );
+    await expect(service.verify(hs512)).rejects.toThrow(/invalid algorithm/);
+  });
+
   it('rejects an expired token', async () => {
     const service = makeService('1s');
     const { token } = await service.issue(tenant, 'user_1');

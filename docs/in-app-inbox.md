@@ -50,7 +50,7 @@ curl -X POST http://localhost:3000/v1/in-app/send \
 | `to.subscriberId` | yes | **Your** app's id for the user. The inbox is identified by it, no email address needed |
 | `body` | yes | 1–5,000 characters |
 | `title` | no | Up to 200 characters |
-| `actionUrl` | no | Where a click leads: a path in your app (`/orders/{{orderId}}`) or a full `http(s)://` URL. The start must be written literally, not as a placeholder, so a payload can never turn it into a `javascript:` link |
+| `actionUrl` | no | Where a click leads: a path in your app (`/orders/{{orderId}}`) or a full `http(s)://` URL. The start must be written literally, not as a placeholder, so a payload can never turn it into a `javascript:` link. The worker checks the rendered link again: if a payload value makes it lead to another site (e.g. `/{{path}}` with `path` = `/evil.com` gives `//evil.com`), the notification fails instead of being delivered |
 | `payload`, `event`, `idempotencyKey` | no | Same as for [email](sending-notifications.md#send-an-email--post-v1emailsend) |
 
 All three fields are templates (`{{orderId}}`, `{{subscriber.name}}`) and are
@@ -243,7 +243,8 @@ Inbox messages are deleted automatically after **90 days**.
 | Problem | Cause / fix |
 |---|---|
 | `400 The in_app channel is not enabled on this server` | `IN_APP_ENABLED=false` in `.env` |
-| `400 actionUrl must start with "/"...` | `actionUrl` must begin with `/` or `http(s)://host`, written literally |
+| `400 actionUrl must start with "/"...` | `actionUrl` must begin with `/` or `http(s)://host`, written literally (not `//` or `/\`) |
+| Notification `failed`: `actionUrl is not a safe link once rendered` | A payload value turned the link into one to another site. Check the values used in `actionUrl` |
 | `401 Invalid or expired subscriber token` | Get a new token from `POST /v1/inbox/tokens` |
 | Browser: "blocked by CORS policy" | Add your app's origin to `CORS_ORIGINS` (exact, e.g. `http://localhost:5173`, no trailing slash) |
 | Inbox connection fails with `400` behind a load balancer | Several API instances need **sticky sessions**, see [Scaling](scaling.md#5-step-3-run-more-api-instances) |

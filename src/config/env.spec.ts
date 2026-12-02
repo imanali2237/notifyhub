@@ -118,6 +118,12 @@ describe('validateEnv — in-app inbox and CORS', () => {
     },
   );
 
+  it('rejects a malformed login lifetime', () => {
+    expect(() => validateEnv({ ...base, JWT_EXPIRES_IN: 'forever' })).toThrow(
+      /JWT_EXPIRES_IN must look like/,
+    );
+  });
+
   it('rejects a malformed token lifetime', () => {
     expect(() =>
       validateEnv({ ...base, INBOX_TOKEN_EXPIRES_IN: '12 hours' }),

@@ -4,7 +4,6 @@ import type { ApiKeyEnvironment } from '../generated/prisma/client.js';
 /** The caller of an SDK route, as controllers receive it via @CurrentTenant(). */
 export interface ApiKeyContext {
   tenantId: string;
-  tenantName: string;
   apiKeyId: string;
   environment: ApiKeyEnvironment;
 }

@@ -3,7 +3,8 @@
 import { createServer } from 'node:http';
 import { NotifyHub, NotifyHubError } from 'notifyhub';
 
-const { NOTIFYHUB_URL = 'http://localhost:3000', NOTIFYHUB_API_KEY } = process.env;
+const { NOTIFYHUB_URL = 'http://localhost:3000', NOTIFYHUB_API_KEY } =
+  process.env;
 if (!NOTIFYHUB_API_KEY) {
   console.error('Set NOTIFYHUB_API_KEY (copy .env.example to .env)');
   process.exit(1);
@@ -30,6 +31,8 @@ const routes = {
   'GET /api/config': () => ({ notifyhubUrl: NOTIFYHUB_URL }),
 };
 
+// Listens on this machine only: anyone else on the network could otherwise
+// get inbox tokens and send notifications with your API key.
 createServer(async (req, res) => {
   const route = routes[`${req.method} ${req.url}`];
   res.setHeader('content-type', 'application/json');
@@ -40,4 +43,6 @@ createServer(async (req, res) => {
     const status = err instanceof NotifyHubError ? (err.status ?? 502) : 500;
     res.writeHead(status).end(JSON.stringify({ message: err.message }));
   }
-}).listen(4000, () => console.log('Example backend on http://localhost:4000'));
+}).listen(4000, '127.0.0.1', () =>
+  console.log('Example backend on http://localhost:4000'),
+);

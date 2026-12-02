@@ -52,6 +52,15 @@ export class ApiKeysService {
     };
   }
 
+  /** For GET /v1/api-keys/current; the guard doesn't load it on every request. */
+  async tenantName(tenantId: string): Promise<string> {
+    const tenant = await this.prisma.tenant.findUniqueOrThrow({
+      where: { id: tenantId },
+      select: { name: true },
+    });
+    return tenant.name;
+  }
+
   list(tenantId: string) {
     return this.prisma.apiKey.findMany({
       where: { tenantId },

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { InboxMessage } from '../core/types.js';
 import { isSafeActionUrl } from '../core/url.js';
+import { classNames } from './class-names.js';
 import { useNotifyHubContext } from './context.js';
 import { useUnreadCount } from './hooks.js';
 import { Inbox, type InboxProps } from './inbox.js';
@@ -95,9 +96,7 @@ export function Bell({
   return (
     <div
       ref={wrapperRef}
-      className={['nh-root', 'nh-bell-wrapper', className]
-        .filter(Boolean)
-        .join(' ')}
+      className={classNames('nh-root', 'nh-bell-wrapper', className)}
       data-nh-theme={theme}
     >
       <button

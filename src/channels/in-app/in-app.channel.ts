@@ -1,4 +1,5 @@
 import type { ChannelHandler } from '../channels.interfaces.js';
+import { isSafeActionUrl } from './action-url.js';
 import type { InAppMessage } from './in-app.interfaces.js';
 
 /**
@@ -16,6 +17,12 @@ export const inAppChannel: ChannelHandler<InAppMessage> = {
 
   validateContent(content) {
     return content.body?.trim() ? null : 'in_app needs body';
+  },
+
+  validateRendered(rendered) {
+    const { actionUrl } = rendered;
+    if (!actionUrl || isSafeActionUrl(actionUrl)) return null;
+    return 'actionUrl is not a safe link once rendered: it must stay a path in your app or an http(s) URL (check the payload values it uses)';
   },
 
   buildMessage(address, rendered, notification) {

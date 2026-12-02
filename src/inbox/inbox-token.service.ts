@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHmac } from 'node:crypto';
+import { JWT_ALGORITHM } from '../auth/auth.constants.js';
 import type { Env } from '../config/env.js';
 import type { ApiKeyEnvironment } from '../generated/prisma/client.js';
 import {
@@ -51,6 +52,7 @@ export class InboxTokenService {
     };
     const token = await this.jwt.signAsync(payload, {
       secret: this.key,
+      algorithm: JWT_ALGORITHM,
       audience: INBOX_TOKEN_AUDIENCE,
       expiresIn: this.expiresIn as JwtExpiresIn,
     });
@@ -64,7 +66,11 @@ export class InboxTokenService {
   ): Promise<{ subscriber: SubscriberContext; expiresAt: Date }> {
     const payload = await this.jwt.verifyAsync<
       InboxTokenPayload & { exp: number }
-    >(token, { secret: this.key, audience: INBOX_TOKEN_AUDIENCE });
+    >(token, {
+      secret: this.key,
+      algorithms: [JWT_ALGORITHM],
+      audience: INBOX_TOKEN_AUDIENCE,
+    });
     return {
       subscriber: {
         tenantId: payload.tid,

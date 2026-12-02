@@ -96,11 +96,19 @@ Security measures already built in, for reference:
 - Rate limiting in Redis: login per IP and per email, signup and verification
   per IP, sending and subscriber tokens per API key (`429` + `Retry-After`);
   client IPs come from `X-Forwarded-For` only when `TRUST_PROXY=true`
+- The queue dashboard's login locks an IP out after 10 wrong passwords
+  (15 minutes)
 - Browser inbox access uses short-lived subscriber tokens scoped to one user,
   never an API key
 - Notification content in emails is HTML-escaped; inbox links must be
-  `http(s)` or relative paths
+  `http(s)` URLs or paths in your app, checked again after the payload is
+  filled in (no `javascript:` links, no redirects to other sites)
+- Template rendering is bounded (loop count and output size), so a
+  template can't stall or crash the shared worker
 - Provider credentials live only in the server's `.env`, never in the
   database or API responses
+- Every response carries security headers (Content-Security-Policy,
+  `X-Frame-Options`, `X-Content-Type-Options: nosniff`, HSTS) and no
+  `X-Powered-By` banner
 - The production Docker setup keeps databases off the public network,
   requires a Redis password and runs the app as a non-root user

@@ -35,6 +35,8 @@ export const IN_APP_ACTION_URL_MAX_LENGTH = 2048;
 /**
  * actionUrl must start with http://, https:// or "/" (a path in your app),
  * written literally before any {{placeholder}} — so a payload can never turn it
- * into a "javascript:" link.
+ * into a "javascript:" link. "//" and "/\" are refused: browsers open both as
+ * another site. The rendered link is checked again (isSafeActionUrl).
  */
-export const IN_APP_ACTION_URL_PATTERN = /^(https?:\/\/[^/{]|\/(?!\/))/;
+export const IN_APP_ACTION_URL_PATTERN =
+  /^(https?:\/\/[^/\\{\s]|\/(?![/\\\s]))/;

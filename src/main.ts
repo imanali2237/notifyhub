@@ -2,6 +2,7 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 import { corsOrigin } from './common/http/cors.js';
 import { setupSwagger } from './common/swagger/swagger.setup.js';
@@ -19,6 +20,18 @@ async function bootstrap() {
       whitelist: true, // strip properties that aren't in the DTO
       forbidNonWhitelisted: true, // ...and reject the request if any were sent
       transform: true, // turn the JSON into a real DTO instance (runs @Transform)
+    }),
+  );
+
+  // Security headers on every response: a Content-Security-Policy for the
+  // HTML pages (API docs, queue dashboard), nosniff, frame blocking (no
+  // clickjacking), HSTS, and no X-Powered-By banner. The defaults allow
+  // everything those pages load (their own scripts, Google Fonts).
+  // upgrade-insecure-requests is left out: it would break those pages on a
+  // server reached over plain http (local, or an internal network).
+  app.use(
+    helmet({
+      contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
     }),
   );
 

@@ -153,7 +153,11 @@ export const envSchema = z
     JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
 
     // ── Auth ──
-    JWT_EXPIRES_IN: z.string().default(DEFAULTS.JWT_EXPIRES_IN), // e.g. 15m, 8h, 7d
+    // How long a dashboard login lasts: 15m, 8h, 7d...
+    JWT_EXPIRES_IN: z
+      .string()
+      .regex(/^\d+[smhd]$/, 'JWT_EXPIRES_IN must look like 15m, 8h or 7d')
+      .default(DEFAULTS.JWT_EXPIRES_IN),
     // true  → new users must enter an emailed OTP before they can log in (needs SMTP)
     // false → no OTP; users can log in right after signup (typical for self-hosting)
     EMAIL_VERIFICATION_REQUIRED: bool(DEFAULTS.EMAIL_VERIFICATION_REQUIRED),

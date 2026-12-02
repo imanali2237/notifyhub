@@ -17,6 +17,17 @@ describe('inAppChannel', () => {
     expect(inAppChannel.validateContent({ body: 'Hello' })).toBeNull();
   });
 
+  it('refuses a rendered actionUrl that leads to another site', () => {
+    // e.g. actionUrl "/{{path}}" with payload { path: "/evil.com" }
+    expect(
+      inAppChannel.validateRendered?.({ body: 'Hi', actionUrl: '//evil.com' }),
+    ).toMatch(/not a safe link/);
+    expect(
+      inAppChannel.validateRendered?.({ body: 'Hi', actionUrl: '/orders/1' }),
+    ).toBeNull();
+    expect(inAppChannel.validateRendered?.({ body: 'Hi' })).toBeNull();
+  });
+
   it('renders every field as plain text', () => {
     expect(Object.values(inAppChannel.templateFields)).toEqual([
       'plain',
