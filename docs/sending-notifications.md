@@ -177,6 +177,10 @@ templates.
 - A missing value renders as an empty string.
 - A **syntax error** (e.g. `Hi {{name`) is rejected immediately with `400`.
 - Don't name a payload key `subscriber` — it's reserved for the recipient.
+- Limits per field, so one template can't stall the worker: `{{#each}}` may
+  loop at most **10,000** times in total (nested loops multiply), and the
+  rendered text may be at most **1,000,000** characters. Over a limit, the
+  notification fails with a `Template error`.
 
 ---
 

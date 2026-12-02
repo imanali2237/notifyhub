@@ -103,6 +103,8 @@ Security measures already built in, for reference:
 - Notification content in emails is HTML-escaped; inbox links must be
   `http(s)` URLs or paths in your app, checked again after the payload is
   filled in (no `javascript:` links, no redirects to other sites)
+- Template rendering is bounded (loop count and output size), so a
+  template can't stall or crash the shared worker
 - Provider credentials live only in the server's `.env`, never in the
   database or API responses
 - Every response carries security headers (Content-Security-Policy,
