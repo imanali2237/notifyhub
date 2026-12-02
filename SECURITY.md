@@ -102,5 +102,8 @@ Security measures already built in, for reference:
   `http(s)` or relative paths
 - Provider credentials live only in the server's `.env`, never in the
   database or API responses
+- Every response carries security headers (Content-Security-Policy,
+  `X-Frame-Options`, `X-Content-Type-Options: nosniff`, HSTS) and no
+  `X-Powered-By` banner
 - The production Docker setup keeps databases off the public network,
   requires a Redis password and runs the app as a non-root user
