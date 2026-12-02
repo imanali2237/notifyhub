@@ -111,7 +111,7 @@ export class ApiKeysController {
   })
   @ApiOkResponse({ type: ApiKeyContextResponseDto })
   @ApiErrorResponses({ 401: 'Missing, invalid or revoked API key' })
-  current(@CurrentTenant() ctx: ApiKeyContext) {
-    return ctx;
+  async current(@CurrentTenant() ctx: ApiKeyContext) {
+    return { ...ctx, tenantName: await this.apiKeys.tenantName(ctx.tenantId) };
   }
 }

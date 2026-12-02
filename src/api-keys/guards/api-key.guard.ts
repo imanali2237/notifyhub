@@ -38,7 +38,14 @@ export class ApiKeyGuard implements CanActivate {
 
     const apiKey = await this.prisma.apiKey.findUnique({
       where: { keyHash: hashApiKey(key) },
-      include: { tenant: { select: { name: true } } },
+      // Only what's needed here: this runs on every SDK request.
+      select: {
+        id: true,
+        tenantId: true,
+        environment: true,
+        revokedAt: true,
+        lastUsedAt: true,
+      },
     });
 
     // Same message for unknown and revoked keys — don't tell attackers which one it is.
@@ -50,7 +57,6 @@ export class ApiKeyGuard implements CanActivate {
 
     req.apiKey = {
       tenantId: apiKey.tenantId,
-      tenantName: apiKey.tenant.name,
       apiKeyId: apiKey.id,
       environment: apiKey.environment,
     };
