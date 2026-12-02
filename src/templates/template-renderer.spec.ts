@@ -68,6 +68,14 @@ describe('renderTemplates', () => {
     ).toThrow(/longer than/);
   });
 
+  it('reuses compiled templates safely: new data, and html vs plain kept apart', () => {
+    const content = { subject: 'Hi {{name}}', html: 'Hi {{name}}' };
+    const sara = renderTemplates(content, fields, { name: '<Sara>' });
+    const tom = renderTemplates(content, fields, { name: '<Tom>' });
+    expect(sara).toEqual({ subject: 'Hi <Sara>', html: 'Hi &lt;Sara&gt;' });
+    expect(tom).toEqual({ subject: 'Hi <Tom>', html: 'Hi &lt;Tom&gt;' });
+  });
+
   it('renders missing values as empty and skips absent fields', () => {
     expect(renderTemplates({ subject: 'Hi {{nope}}!' }, fields, {})).toEqual({
       subject: 'Hi !',

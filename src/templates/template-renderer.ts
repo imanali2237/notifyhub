@@ -40,6 +40,40 @@ hbs.registerHelper(
 );
 
 /**
+ * Compiled templates, most recently used last. Compiling (parse + code
+ * generation) costs far more than rendering, and the same template is usually
+ * sent many times, so the worker keeps the latest ones. Bounded in entries
+ * and in template size, so it can't grow without limit.
+ */
+const CACHE_MAX_ENTRIES = 256;
+const CACHE_MAX_TEMPLATE_LENGTH = 32_000; // longer ones are compiled every time
+const compiledTemplates = new Map<string, Handlebars.TemplateDelegate>();
+
+function compile(
+  template: string,
+  mode: TemplateFieldMode,
+): Handlebars.TemplateDelegate {
+  const key = `${mode}:${template}`;
+  const cached = compiledTemplates.get(key);
+  if (cached) {
+    // Move to the end: Maps iterate in insertion order, so the first entry
+    // is always the least recently used.
+    compiledTemplates.delete(key);
+    compiledTemplates.set(key, cached);
+    return cached;
+  }
+
+  const compiled = hbs.compile(template, { noEscape: mode === 'plain' });
+  if (template.length <= CACHE_MAX_TEMPLATE_LENGTH) {
+    if (compiledTemplates.size >= CACHE_MAX_ENTRIES) {
+      compiledTemplates.delete(compiledTemplates.keys().next().value!);
+    }
+    compiledTemplates.set(key, compiled);
+  }
+  return compiled;
+}
+
+/**
  * Throws if a template has a syntax error (e.g. "Hi {{name"). Called at trigger
  * time, so the client gets a 400 right away instead of a failed job later.
  */
@@ -62,7 +96,8 @@ export function renderTemplates(
   for (const [field, mode] of Object.entries(fields)) {
     const template = content[field];
     if (template === undefined) continue;
-    const output = hbs.compile(template, { noEscape: mode === 'plain' })(data, {
+    // A fresh loop budget per field and per render (see the each helper).
+    const output = compile(template, mode)(data, {
       data: { loopBudget: { left: MAX_LOOP_ITERATIONS } },
     });
     // A long string built from repeated values costs little until it is used,
