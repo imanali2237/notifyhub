@@ -12,3 +12,9 @@ export const TIMING_SAFE_DUMMY_PASSWORD = 'no-user-has-this-password';
 
 /** Header the dashboard sends the JWT in: `Authorization: Bearer <token>` */
 export const BEARER_PREFIX = 'Bearer';
+
+/**
+ * The only algorithm NotifyHub signs and accepts tokens with (dashboard and
+ * inbox). Pinned, so a token can never pick its own algorithm.
+ */
+export const JWT_ALGORITHM = 'HS256';
