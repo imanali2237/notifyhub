@@ -98,8 +98,9 @@ await nh.inApp.send({ to: { subscriberId: user.id }, title: 'Order shipped', bod
 
 Clicking a message marks it read. With `onNotificationClick`, you decide what
 happens next (use your router so the page doesn't reload). Without it, a
-message with an `actionUrl` opens that link. Only `/paths` and `http(s)` URLs
-are ever opened.
+message with an `actionUrl` opens that link. Only `/paths` in your app and
+`http(s)` URLs are ever opened (never `javascript:`, and never a "path" like
+`//evil.com` that browsers treat as another site).
 
 Also accepts every `<Inbox />` prop below.
 
