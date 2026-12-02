@@ -55,7 +55,8 @@ Tune with `QUEUE_MAX_ATTEMPTS` and `QUEUE_BACKOFF_DELAY_MS`
 | Failed | Gave up (kept 7 days) — open a job to see the error, or press **Retry** |
 
 Security: with `BULL_BOARD_PASSWORD` set, the browser asks for a login
-(`BULL_BOARD_USERNAME`, default `admin`). Without a password it is only served
+(`BULL_BOARD_USERNAME`, default `admin`). After 10 wrong logins from one IP,
+that IP is locked out for 15 minutes (`429`). Without a password it is only served
 when `NODE_ENV=development`. `BULL_BOARD_READ_ONLY=true` hides the action
 buttons. See [configuration](configuration.md#queue-dashboard-bull-board).
 

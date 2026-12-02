@@ -96,6 +96,8 @@ Security measures already built in, for reference:
 - Rate limiting in Redis: login per IP and per email, signup and verification
   per IP, sending and subscriber tokens per API key (`429` + `Retry-After`);
   client IPs come from `X-Forwarded-For` only when `TRUST_PROXY=true`
+- The queue dashboard's login locks an IP out after 10 wrong passwords
+  (15 minutes)
 - Browser inbox access uses short-lived subscriber tokens scoped to one user,
   never an API key
 - Notification content in emails is HTML-escaped; inbox links must be
