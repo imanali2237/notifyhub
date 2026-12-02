@@ -1,6 +1,15 @@
-import { forwardRef, useEffect, useState, type ReactNode } from 'react';
+import {
+  forwardRef,
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { InboxMessage } from '../core/types.js';
 import { isSafeActionUrl } from '../core/url.js';
+import { classNames } from './class-names.js';
 import { useNotifyHubContext } from './context.js';
 import { useNotifications } from './hooks.js';
 import { formatRelativeTime } from './relative-time.js';
@@ -31,6 +40,51 @@ function useNow(intervalMs = 60_000): number {
   return now;
 }
 
+interface InboxItemProps {
+  message: InboxMessage;
+  now: number;
+  locale: string | undefined;
+  onOpen: (message: InboxMessage) => void;
+}
+
+/**
+ * One message. Memoised: it re-renders only when its own message changes (or
+ * the minute ticks), not on every inbox update such as a new unread count.
+ */
+const InboxItem = memo(function InboxItem({
+  message,
+  now,
+  locale,
+  onOpen,
+}: InboxItemProps) {
+  return (
+    <li>
+      <button
+        type="button"
+        className="nh-item"
+        data-unread={String(!message.read)}
+        onClick={() => onOpen(message)}
+      >
+        <span className="nh-dot" aria-hidden="true" />
+        <span className="nh-item-content">
+          {!message.read && <span className="nh-sr-only">Unread: </span>}
+          {message.title && (
+            <span className="nh-item-title">{message.title}</span>
+          )}
+          <span className="nh-item-body">{message.body}</span>
+          <time
+            className="nh-time"
+            dateTime={message.createdAt}
+            title={new Date(message.createdAt).toLocaleString(locale)}
+          >
+            {formatRelativeTime(message.createdAt, now, locale)}
+          </time>
+        </span>
+      </button>
+    </li>
+  );
+});
+
 /** The notification list: header with "Mark all as read", messages, load more. */
 export const Inbox = forwardRef<HTMLElement, InboxProps>(function Inbox(
   {
@@ -46,12 +100,20 @@ export const Inbox = forwardRef<HTMLElement, InboxProps>(function Inbox(
   const inbox = useNotifications();
   const now = useNow();
 
-  const open = (message: InboxMessage) => {
-    if (!message.read) void inbox.markRead(message.id);
-    if (onNotificationClick) onNotificationClick(message);
-    else if (isSafeActionUrl(message.actionUrl))
-      window.location.assign(message.actionUrl);
-  };
+  // The click handler is often an inline arrow that changes every render;
+  // read the latest one through a ref so `open` (and every item) stays stable.
+  const onClickRef = useRef(onNotificationClick);
+  onClickRef.current = onNotificationClick;
+  const { markRead } = inbox;
+  const open = useCallback(
+    (message: InboxMessage) => {
+      if (!message.read) void markRead(message.id);
+      if (onClickRef.current) onClickRef.current(message);
+      else if (isSafeActionUrl(message.actionUrl))
+        window.location.assign(message.actionUrl);
+    },
+    [markRead],
+  );
 
   const showError =
     inbox.status === 'error' || (inbox.error && inbox.messages.length === 0);
@@ -59,7 +121,7 @@ export const Inbox = forwardRef<HTMLElement, InboxProps>(function Inbox(
   return (
     <section
       ref={ref}
-      className={['nh-root', 'nh-inbox', className].filter(Boolean).join(' ')}
+      className={classNames('nh-root', 'nh-inbox', className)}
       data-nh-theme={theme}
       aria-label={typeof title === 'string' ? title : 'Notifications'}
       tabIndex={-1}
@@ -102,32 +164,13 @@ export const Inbox = forwardRef<HTMLElement, InboxProps>(function Inbox(
       {inbox.messages.length > 0 && (
         <ul className="nh-list" role="list">
           {inbox.messages.map((message) => (
-            <li key={message.id}>
-              <button
-                type="button"
-                className="nh-item"
-                data-unread={String(!message.read)}
-                onClick={() => open(message)}
-              >
-                <span className="nh-dot" aria-hidden="true" />
-                <span className="nh-item-content">
-                  {!message.read && (
-                    <span className="nh-sr-only">Unread: </span>
-                  )}
-                  {message.title && (
-                    <span className="nh-item-title">{message.title}</span>
-                  )}
-                  <span className="nh-item-body">{message.body}</span>
-                  <time
-                    className="nh-time"
-                    dateTime={message.createdAt}
-                    title={new Date(message.createdAt).toLocaleString(locale)}
-                  >
-                    {formatRelativeTime(message.createdAt, now, locale)}
-                  </time>
-                </span>
-              </button>
-            </li>
+            <InboxItem
+              key={message.id}
+              message={message}
+              now={now}
+              locale={locale}
+              onOpen={open}
+            />
           ))}
         </ul>
       )}

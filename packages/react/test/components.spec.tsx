@@ -257,6 +257,29 @@ describe('<Inbox />', () => {
   });
 });
 
+describe('rendering cost', () => {
+  it('only messages that changed re-render', async () => {
+    wrap(<Inbox onNotificationClick={() => {}} />);
+    await screen.findByRole('button', { name: /Body m1/ });
+    // Each rendered message formats its date once (the time's tooltip).
+    const renders = vi.spyOn(Date.prototype, 'toLocaleString');
+
+    // A new unread count alone re-renders no message.
+    act(() => sockets[0].emit('unread_count', { unreadCount: 5 }));
+    expect(renders).not.toHaveBeenCalled();
+
+    // A new message renders only itself.
+    act(() =>
+      sockets[0].emit('notification', {
+        message: message('m0'),
+        unreadCount: 6,
+      }),
+    );
+    expect(renders).toHaveBeenCalledTimes(1);
+    renders.mockRestore();
+  });
+});
+
 describe('provider and hooks', () => {
   it('injects the default styles once, unless turned off', async () => {
     const { unmount } = wrap(<Bell />);
