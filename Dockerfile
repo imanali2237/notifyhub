@@ -8,7 +8,7 @@
 # Build:  docker build -t notifyhub .
 # Used by docker/docker-compose.prod.yml — see docs/self-hosting.md.
 
-FROM node:24-bookworm-slim AS base
+FROM node:25-bookworm-slim AS base
 WORKDIR /app
 
 # ── All dependencies (incl. dev: TypeScript, Prisma CLI) ──
