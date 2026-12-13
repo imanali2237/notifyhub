@@ -56,7 +56,7 @@
     "url": "https://github.com/imanali2237/notifyhub/issues"
   },
   "devDependencies": {
-    "@types/node": "24.19.4",
+    "@types/node": "26.6.11",
     "tsup": "9.0.0",
     "typescript": "6.0.3",
     "vitest": "4.1.12"
