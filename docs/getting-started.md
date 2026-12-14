@@ -64,10 +64,14 @@ You should see, among others:
 | What | URL |
 |---|---|
 | API | http://localhost:3000 |
-| Health check | http://localhost:3000/health |
+| Health check (server version and dependency status) | http://localhost:3000/health |
 | API docs (Swagger) | http://localhost:3000/docs |
 | Queue dashboard | http://localhost:3000/queues |
 | Mailpit (test inbox) | http://localhost:8025 |
+
+`GET /health` includes the running server's package `version` alongside `status`
+and `services`, for example `"version":"0.1.0"`. It returns 200 when all services
+are up and 503 when one is down; both responses include the version.
 
 **Ctrl+C** stops the API and worker. The Docker services keep running (so the
 next start is fast); stop them with `npm run infra:down`.

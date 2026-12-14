@@ -21,6 +21,12 @@ import { HealthResponseDto } from './dto/health.response.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { REDIS } from '../redis/redis.constants.js';
 import type { HealthReport, ServiceStatus } from './health.interfaces.js';
+import { createRequire } from 'node:module';
+
+// src/health and dist/health are both two levels below the runtime package.json.
+const { version } = createRequire(import.meta.url)('../../package.json') as {
+  version: string;
+};
 
 /** GET /health — pings every backing service. 200 if all are up, 503 otherwise. */
 @ApiTags(API_TAGS.health)
@@ -54,9 +60,13 @@ export class HealthController {
     const ok = Object.values(services).every((s) => s === 'up');
 
     if (!ok) {
-      throw new ServiceUnavailableException({ status: 'error', services });
+      throw new ServiceUnavailableException({
+        status: 'error',
+        version,
+        services,
+      });
     }
-    return { status: 'ok', services };
+    return { status: 'ok', version, services };
   }
 
   /** Without the timeout, a dead service could hang the request forever. */

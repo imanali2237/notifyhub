@@ -101,8 +101,12 @@ Then:
 nh up -d --build      # build the image and start everything (first time: 5-10 minutes on a small server)
 nh ps                 # all should be "Up", api "(healthy)"; migrate "Exited (0)" is correct
 curl http://localhost:3000/health
-# → {"status":"ok","services":{"postgres":"up","mongo":"up","redis":"up"}}
+# → {"status":"ok","version":"0.1.0","services":{"postgres":"up","mongo":"up","redis":"up"}}
 ```
+
+The `version` field identifies the running server's root `package.json` version,
+including in a 503 response when a dependency is down. The production image
+already copies that file into its runtime stage.
 
 The API answers only on the server itself for now (`API_BIND=127.0.0.1`).
 That's on purpose: it's reached from outside through HTTPS, set up in
