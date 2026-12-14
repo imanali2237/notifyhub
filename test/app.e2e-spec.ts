@@ -4,6 +4,11 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { buildSwaggerDocument } from './../src/common/swagger/swagger.setup.js';
+import { createRequire } from 'node:module';
+
+const { version } = createRequire(import.meta.url)('../package.json') as {
+  version: string;
+};
 
 // Needs the local infra running: npm run infra:up
 describe('App (e2e)', () => {
@@ -28,6 +33,7 @@ describe('App (e2e)', () => {
       .expect(200)
       .expect({
         status: 'ok',
+        version,
         services: { postgres: 'up', mongo: 'up', redis: 'up' },
       });
   });
@@ -85,6 +91,10 @@ describe('App (e2e)', () => {
     ]);
     expect(security('/v1/api-keys', 'post')).toEqual([{ jwt: [] }]);
     expect(security('/v1/auth/login', 'post')).toBeUndefined();
+    expect(doc.components?.schemas?.HealthResponseDto).toMatchObject({
+      properties: { version: { type: 'string' } },
+      required: expect.arrayContaining(['version']),
+    });
   });
 
   it('GET /v1/api-keys/current without a key → 401', () => {
