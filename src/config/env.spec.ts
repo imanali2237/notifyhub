@@ -16,6 +16,29 @@ const smtp = {
 };
 const brevo = { BREVO_API_KEY: 'key', BREVO_FROM: 'no-reply@example.com' };
 
+describe('validateEnv — recipient logs', () => {
+  it('keeps recipient logging on by default', () => {
+    expect(validateEnv(base).LOG_RECIPIENTS).toBe(true);
+  });
+
+  it.each([
+    ['true', true],
+    ['false', false],
+    ['1', true],
+    ['0', false],
+  ])('parses LOG_RECIPIENTS=%s', (value, expected) => {
+    expect(validateEnv({ ...base, LOG_RECIPIENTS: value }).LOG_RECIPIENTS).toBe(
+      expected,
+    );
+  });
+
+  it('rejects an invalid logging setting', () => {
+    expect(() => validateEnv({ ...base, LOG_RECIPIENTS: 'maybe' })).toThrow(
+      /LOG_RECIPIENTS/,
+    );
+  });
+});
+
 describe('validateEnv — email providers', () => {
   it('no providers → email disabled (allowed)', () => {
     expect(validateEnv(base).EMAIL_PROVIDERS).toEqual([]);

@@ -160,6 +160,12 @@ Changes apply to **new** jobs; jobs already queued keep the settings they were c
 |---|---|---|
 | `EMAIL_WORKER_CONCURRENCY` | `5` | Emails sent in parallel **per worker process** |
 | `IN_APP_WORKER_CONCURRENCY` | `10` | In-app messages saved in parallel **per worker process** |
+| `LOG_RECIPIENTS` | `true` | Show full recipient email addresses in worker success logs; `false` uses a masked address such as `s***@example.com` |
+
+`LOG_RECIPIENTS=false` retains the first character and domain (including for short
+addresses: `a@b.co` becomes `a***@b.co`). Delivery addresses and in-app subscriber-ID
+logs stay unchanged. This setting controls the success-log recipient field; provider
+error messages are not redacted by it.
 
 ## Health check
 
