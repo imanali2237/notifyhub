@@ -41,6 +41,7 @@ export const DEFAULTS = {
   QUEUE_ENQUEUE_TIMEOUT_MS: 3000, // max wait for Redis when adding a job
 
   // ── Workers ──
+  LOG_RECIPIENTS: true, // show full recipient email addresses in success logs
   EMAIL_WORKER_CONCURRENCY: 5, // emails sent in parallel per worker process
   IN_APP_WORKER_CONCURRENCY: 10, // in-app messages saved in parallel per worker process
 

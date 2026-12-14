@@ -18,6 +18,11 @@ import { ProviderRegistry } from '../../providers/provider.registry.js';
 import type { NotificationJobData } from '../../queues/queues.interfaces.js';
 import { renderTemplates } from '../../templates/template-renderer.js';
 
+function maskedEmail(address: string): string {
+  const at = address.lastIndexOf('@');
+  return at > 0 ? `${Array.from(address)[0]}***${address.slice(at)}` : '***';
+}
+
 /**
  * The full lifecycle of sending ONE notification, for ANY channel:
  *   load → mark processing → render → provider.send → sent / retry / failed
@@ -129,8 +134,12 @@ export abstract class ChannelProcessor
       );
       const fallback =
         result.failedAttempts.length > 0 ? ' (fallback provider)' : '';
+      const loggedAddress =
+        handler.recipientField === 'email' && !this.config.get('LOG_RECIPIENTS')
+          ? maskedEmail(address)
+          : address;
       this.logger.log(
-        `✓ ${this.channel} ${notificationId} sent to ${address} via ${result.providerId}${fallback} (attempt ${attempt})`,
+        `✓ ${this.channel} ${notificationId} sent to ${loggedAddress} via ${result.providerId}${fallback} (attempt ${attempt})`,
       );
       return {
         provider: result.providerId,
