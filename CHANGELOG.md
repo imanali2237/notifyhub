@@ -8,7 +8,7 @@ under **Upgrading**.
 The server, the Node SDK (`@notifyhubjs/node`) and the React inbox (`@notifyhubjs/react`)
 are released together with the same version number.
 
-## [0.1.1] - Unreleased
+## [0.1.1] - 2026-12-16
 
 Server only: the SDKs have no changes and stay at 0.1.0 on npm.
 
