@@ -9,6 +9,10 @@ own server with one Docker command, and send both with one API call.
 [![npm: @notifyhubjs/react](https://img.shields.io/npm/v/@notifyhubjs/react?label=@notifyhubjs/react)](https://www.npmjs.com/package/@notifyhubjs/react)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
+**[Website and live demo](https://notifyhub-website.vercel.app)** ·
+**npm:** [`@notifyhubjs/node`](https://www.npmjs.com/package/@notifyhubjs/node) (Node.js SDK) ·
+[`@notifyhubjs/react`](https://www.npmjs.com/package/@notifyhubjs/react) (React inbox)
+
 <p align="center">
   <img src="docs/assets/demo.gif" width="640" alt="The demo shop: clicking Buy sends an order email and rings the in-app bell; the message appears in the bell and the email arrives in the mailbox">
 </p>
