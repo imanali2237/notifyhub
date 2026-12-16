@@ -60,8 +60,38 @@ git clone https://github.com/imanali2237/notifyhub.git
 cd notifyhub
 ```
 
-The image is built from this code on your server, so no registry account is
-needed.
+The code gives you the compose file and the settings template. The
+application itself comes as ready-made images, pulled automatically on the
+first start, for x86-64 and ARM servers (no registry account needed):
+
+| Image | Contains |
+|---|---|
+| [`iman04/notifyhub`](https://hub.docker.com/r/iman04/notifyhub) | The API and the worker (same image, different command) |
+| [`iman04/notifyhub-migrate`](https://hub.docker.com/r/iman04/notifyhub-migrate) | Database migrations; runs on every start, then exits |
+
+They're also on GitHub's registry as `ghcr.io/imanali2237/notifyhub` and
+`ghcr.io/imanali2237/notifyhub-migrate`: set
+`NOTIFYHUB_IMAGE=ghcr.io/imanali2237/notifyhub` in `.env.production` to use
+those instead.
+
+The images are small (about 70 MB to download) and locked down: no shell, no
+package manager, and they run as a non-root user. Each one comes with a
+software bill of materials (SBOM) and a record of how it was built:
+
+```bash
+docker buildx imagetools inspect iman04/notifyhub:0.1.1 --format '{{ json .SBOM }}'
+```
+
+**Pick a version.** The compose file uses the version it was released with.
+To pin one yourself, add it to `.env.production`:
+
+```bash
+NOTIFYHUB_VERSION=0.1.1     # an exact release (recommended), or 0.1 for its latest fixes
+```
+
+**Build from source instead** (e.g. you changed the code): add `--build` to
+`nh up` below. Docker then builds the images on your server (5-10 minutes on
+a small server) and uses them instead of the published ones.
 
 ## 3. Configure
 
@@ -98,7 +128,7 @@ alias nh='docker compose -f docker/docker-compose.prod.yml --env-file .env.produ
 Then:
 
 ```bash
-nh up -d --build      # build the image and start everything (first time: 5-10 minutes on a small server)
+nh up -d              # download the images and start everything (first time: about a minute)
 nh ps                 # all should be "Up", api "(healthy)"; migrate "Exited (0)" is correct
 curl http://localhost:3000/health
 # → {"status":"ok","services":{"postgres":"up","mongo":"up","redis":"up"}}
@@ -185,14 +215,25 @@ Stopping is graceful: workers finish the notifications they are sending
 
 ## 8. Updating
 
+Read the [release notes](https://github.com/imanali2237/notifyhub/releases)
+first for anything that needs a settings change. Then:
+
 ```bash
-git pull
-nh up -d --build
+git pull              # the new compose file, which names the new version
+nh pull               # download the new images
+nh up -d              # migrate, then restart the API and worker on them
+docker image prune -f # optional: remove the old images
 ```
 
-The image is rebuilt, `migrate` applies any new database migrations, and the
-API and worker restart with the new version. Data volumes are kept. Read the
-release notes first for anything that needs a settings change.
+`migrate` applies any new database migrations before the API and worker
+restart on the new version. Data volumes are kept.
+
+If you pinned `NOTIFYHUB_VERSION` in `.env.production`, change it there
+(`git pull` is then optional). To go back to the previous version, set it to
+that version and run `nh up -d` again (only within the same minor version:
+database migrations aren't undone).
+
+If you build from source, it's `git pull` then `nh up -d --build`.
 
 ## 9. Backups
 

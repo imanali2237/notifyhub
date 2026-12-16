@@ -159,13 +159,17 @@ cd examples/demo-shop && npm install && npm run setup && npm run dev   # → htt
 
 ### Production (Docker)
 
-Requirements: a Linux server with Docker. No Node.js needed.
+Requirements: a Linux server (x86-64 or ARM) with Docker. No Node.js needed.
 
 ```bash
 git clone https://github.com/imanali2237/notifyhub.git && cd notifyhub
 cp .env.production.example .env.production      # set passwords, secrets, email
-docker compose -f docker/docker-compose.prod.yml --env-file .env.production up -d --build
+docker compose -f docker/docker-compose.prod.yml --env-file .env.production up -d
 ```
+
+This pulls the published images, [`iman04/notifyhub`](https://hub.docker.com/r/iman04/notifyhub)
+and [`iman04/notifyhub-migrate`](https://hub.docker.com/r/iman04/notifyhub-migrate)
+(also on `ghcr.io/imanali2237/`). Add `--build` to build them from source instead.
 
 HTTPS, updates, backups and scaling: [Self-hosting guide](docs/self-hosting.md).
 
