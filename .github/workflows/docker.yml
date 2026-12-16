@@ -1,0 +1,151 @@
+# Publishes the Docker images for a release, for amd64 and arm64:
+#
+#   iman04/notifyhub                         API + worker (Docker Hub)
+#   iman04/notifyhub-migrate                 database migrations (Docker Hub)
+#   ghcr.io/imanali2237/notifyhub[-migrate]  the same, on GitHub's registry
+#
+# Tags for release v1.2.3: 1.2.3, 1.2 and latest (pre-releases like
+# v1.3.0-rc.1 get only their own tag).
+#
+# Runs when a v* tag is pushed. To publish an existing tag again (or one
+# released before this workflow existed): Actions → Docker images → Run
+# workflow, and enter the tag.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   DOCKERHUB_USERNAME   the Docker Hub account (iman04)
+#   DOCKERHUB_TOKEN      a Docker Hub access token with Read & Write access
+# GHCR uses the built-in GITHUB_TOKEN.
+name: Docker images
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, e.g. v0.1.0
+        required: true
+
+permissions:
+  contents: read
+
+# One publish per tag at a time; a newer run for the same tag waits.
+concurrency:
+  group: docker-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  DOCKERHUB_IMAGE: iman04/notifyhub
+  GHCR_IMAGE: ghcr.io/${{ github.repository_owner }}/notifyhub
+
+jobs:
+  publish:
+    name: Build and push
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+    steps:
+      - name: Check the tag
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$TAG' is not a release tag like v1.2.3"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags and labels (runtime)
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            ${{ env.DOCKERHUB_IMAGE }}
+            ${{ env.GHCR_IMAGE }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ env.TAG }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }}
+          flavor: latest=auto
+          labels: |
+            org.opencontainers.image.title=NotifyHub
+            org.opencontainers.image.description=Self-hosted email and in-app notifications: the API (default) and the worker (node dist/worker.js).
+
+      - name: Tags and labels (migrate)
+        id: meta-migrate
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            ${{ env.DOCKERHUB_IMAGE }}-migrate
+            ${{ env.GHCR_IMAGE }}-migrate
+          tags: |
+            type=semver,pattern={{version}},value=${{ env.TAG }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }}
+          flavor: latest=auto
+          labels: |
+            org.opencontainers.image.title=NotifyHub migrate
+            org.opencontainers.image.description=Applies NotifyHub's database migrations (prisma migrate deploy), then exits.
+
+      # Each image gets a provenance attestation (how and from which commit
+      # it was built) and an SBOM (every package inside it).
+      - name: Build and push the migrate image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: migrate
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta-migrate.outputs.tags }}
+          labels: ${{ steps.meta-migrate.outputs.labels }}
+          annotations: ${{ steps.meta-migrate.outputs.annotations }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha,scope=migrate
+          cache-to: type=gha,scope=migrate,mode=max
+
+      - name: Build and push the runtime image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: runtime
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha,scope=runtime
+          cache-to: type=gha,scope=runtime,mode=max
+
+      - name: Summary
+        run: |
+          {
+            echo "### Published ${TAG#v}"
+            echo '```'
+            echo "${{ steps.meta.outputs.tags }}"
+            echo "${{ steps.meta-migrate.outputs.tags }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

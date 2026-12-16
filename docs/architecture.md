@@ -456,7 +456,7 @@ volumes:
 | Frontend | Next.js, Tailwind, shadcn/ui |
 | Templates | Handlebars, MJML |
 | Databases | PostgreSQL, MongoDB, Redis in Docker |
-| Distribution | Public GitHub repo, Docker image (GitHub Container Registry), SDK on npm |
+| Distribution | Public GitHub repo, Docker images (Docker Hub + GitHub Container Registry), SDKs on npm |
 | Observability | Prometheus + Grafana (self-hosted), OpenTelemetry, Jaeger |
 | Load testing | k6 |
 | CI/CD | GitHub Actions (free for public repos) |
@@ -520,7 +520,7 @@ Free-tier limits of third-party providers (Brevo, Gmail, ...) change over time, 
 - [ ] Structured logging with Pino and correlation IDs
 - [ ] k6 load test, publish results in README
 - [x] GitHub Actions CI (lint, typecheck, unit + e2e tests, build, production Docker stack smoke test)
-- [ ] Publish the Docker image to a registry on release
+- [x] Publish the Docker images on release (Docker Hub + GHCR, amd64 + arm64, SBOM + provenance)
 - [x] Production `docker compose` file + self-hosting guide (env reference, upgrades, backups)
 - [x] LICENSE (MIT), SECURITY.md (private vulnerability reporting)
 - [ ] CONTRIBUTING.md, issue templates

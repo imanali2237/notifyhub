@@ -8,6 +8,29 @@ under **Upgrading**.
 The server, the Node SDK (`@notifyhubjs/node`) and the React inbox (`@notifyhubjs/react`)
 are released together with the same version number.
 
+## [0.1.1] - Unreleased
+
+Server only: the SDKs have no changes and stay at 0.1.0 on npm.
+
+### Docker images
+
+- **Published images:** `iman04/notifyhub` (API and worker) and
+  `iman04/notifyhub-migrate` on Docker Hub, also on
+  `ghcr.io/imanali2237/notifyhub[-migrate]`, for amd64 and arm64, with
+  SBOM and provenance attestations. The production compose file now pulls them
+  instead of building on the server (add `--build` to build from source).
+- **Much smaller:** the API/worker image went from 634 MB to 337 MB (130 MB to
+  72 MB to download) and the migrate image from 1.5 GB to 449 MB (397 MB to
+  105 MB to download).
+- **Hardened:** the images run on Google's distroless base: no shell, no package
+  manager, no npm, non-root user, base images pinned by digest.
+
+### Upgrading
+
+- Nothing to change. If you used `nh up -d --build` before, plain
+  `nh pull && nh up -d` now updates you (see [Updating](docs/self-hosting.md#8-updating)).
+  Pin a version with `NOTIFYHUB_VERSION` in `.env.production`.
+
 ## [0.1.0] - 2026-12-14
 
 The first public release.
@@ -80,4 +103,5 @@ The first public release.
 - **The Docker image is built on your server.** A ready-made image on GitHub
   Container Registry is planned.
 
+[0.1.1]: https://github.com/imanali2237/notifyhub/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/imanali2237/notifyhub/releases/tag/v0.1.0

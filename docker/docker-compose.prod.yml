@@ -2,7 +2,10 @@
 # Full guide: docs/self-hosting.md
 #
 #   cp .env.production.example .env.production     # then edit it
-#   docker compose -f docker/docker-compose.prod.yml --env-file .env.production up -d --build
+#   docker compose -f docker/docker-compose.prod.yml --env-file .env.production up -d
+#
+# This pulls the published images (iman04/notifyhub and iman04/notifyhub-migrate,
+# version NOTIFYHUB_VERSION). To build from this source tree instead, add --build.
 #
 # Services:
 #   postgres, mongo, redis   data (not reachable from outside this machine)
@@ -29,10 +32,11 @@ x-app-env: &app-env
     REDIS_PORT: "6379"
     REDIS_PASSWORD: ${REDIS_PASSWORD}
 
-x-app-build: &app-build
-  context: ..
-  dockerfile: Dockerfile
-  target: runtime
+# Published images by default; `up --build` builds them from source instead.
+x-app-image: &app-image
+  image: ${NOTIFYHUB_IMAGE:-iman04/notifyhub}:${NOTIFYHUB_VERSION:-0.1.1}
+  pull_policy: missing
+  build: { context: .., dockerfile: Dockerfile, target: runtime }
 
 services:
   postgres:
@@ -88,17 +92,16 @@ services:
   # One-off: applies Prisma migrations, then exits. The API waits for it.
   migrate:
     <<: *app-env
+    image: ${NOTIFYHUB_IMAGE:-iman04/notifyhub}-migrate:${NOTIFYHUB_VERSION:-0.1.1}
+    pull_policy: missing
     build: { context: .., dockerfile: Dockerfile, target: migrate }
-    image: notifyhub-migrate:latest
     restart: "no"
     depends_on:
       postgres: { condition: service_healthy }
     logging: *logging
 
   api:
-    <<: *app-env
-    build: *app-build
-    image: notifyhub:latest
+    <<: [*app-env, *app-image]
     restart: unless-stopped
     command: ["node", "--enable-source-maps", "dist/main.js"]
     # Only this machine can reach the API by default (Caddy or your own
@@ -114,9 +117,7 @@ services:
     logging: *logging
 
   worker:
-    <<: *app-env
-    build: *app-build
-    image: notifyhub:latest
+    <<: [*app-env, *app-image]
     restart: unless-stopped
     command: ["node", "--enable-source-maps", "dist/worker.js"]
     healthcheck:

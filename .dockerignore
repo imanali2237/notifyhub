@@ -14,6 +14,9 @@ examples
 packages
 test
 docker
+# ...except the migrate image's own dependency list
+!docker/migrate/package.json
+!docker/migrate/package-lock.json
 README.md
 LICENSE
 .vscode

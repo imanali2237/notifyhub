@@ -19,6 +19,7 @@ updates:
       - /packages/node
       - /packages/react
       - /examples/*
+      - /docker/migrate # the Prisma CLI in the migrate image
     schedule:
       interval: weekly
     cooldown:
