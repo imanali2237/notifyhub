@@ -1,9 +1,14 @@
 {
   "name": "notifyhub-migrate",
   "private": true,
-  "description": "Only what the migrate image needs: the Prisma CLI (and dotenv, imported by prisma.config.ts). Keep prisma at the same version as the root package.json.",
+  "description": "Only what the migrate image needs: the Prisma CLI (and dotenv, imported by prisma.config.ts). Keep prisma and the overrides in step with the root package.json.",
   "dependencies": {
     "dotenv": "18.0.10",
     "prisma": "7.10.1"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.4"
+    }
   }
 }
