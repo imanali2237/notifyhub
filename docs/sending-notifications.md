@@ -296,10 +296,15 @@ Errors have this shape:
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| `POST` | `/v1/auth/signup` | — | Create an account + tenant (first account always; others only if `SIGNUP_ENABLED=true`) |
+| `GET` | `/v1/auth/config` | — | Whether signup is open, whether the server has no account yet, whether email verification is required (used by the dashboard's login page) |
+| `POST` | `/v1/auth/signup` | — | Create an account + tenant (first account always, with `setupCode` in production; others only if `SIGNUP_ENABLED=true`). Password: 10+ characters, not a common one |
 | `POST` | `/v1/auth/verify-email` | — | Confirm the emailed 6-digit code (`{ email, otp }`) |
 | `POST` | `/v1/auth/resend-otp` | — | Send a new code |
 | `POST` | `/v1/auth/login` | — | Get a JWT (`accessToken`) |
+| `POST` | `/v1/auth/session` | — | Dashboard login: the JWT goes in an httpOnly cookie instead of the body |
+| `POST` | `/v1/auth/logout` | JWT | End this session: the token stops working |
+| `POST` | `/v1/auth/logout-all` | JWT | End every session of your account |
+| `POST` | `/v1/auth/change-password` | JWT | `{ currentPassword, newPassword }`; ends every session |
 | `GET` | `/v1/auth/me` | JWT | Your account |
 | `POST` | `/v1/api-keys` | JWT | Create an API key (`{ name, environment: "test" \| "live" }`) — the key is shown **once** |
 | `GET` | `/v1/api-keys` | JWT | List your keys (without the secret) |

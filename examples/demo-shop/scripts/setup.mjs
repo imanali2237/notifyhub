@@ -186,7 +186,7 @@ async function askLogin() {
   rl.close();
   return {
     email: answer,
-    password: await askHidden('  Password (8+ characters): '),
+    password: await askHidden('  Password (10+ characters): '),
   };
 }
 
