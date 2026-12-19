@@ -164,6 +164,14 @@ export const envSchema = z
     // true  → anyone who can reach the dashboard can create an account
     // false → only the very first account can be created (the admin), then signup closes
     SIGNUP_ENABLED: bool(DEFAULTS.SIGNUP_ENABLED),
+    // Production only: the code the first signup (the admin) must enter.
+    // Not set → derived from JWT_SECRET and printed in the logs at startup.
+    SETUP_CODE: optionalString().refine(
+      (v) => v === undefined || v.length >= 8,
+      {
+        message: 'SETUP_CODE must be at least 8 characters',
+      },
+    ),
 
     // ── OTP ──
     OTP_TTL_SECONDS: int(DEFAULTS.OTP_TTL_SECONDS),

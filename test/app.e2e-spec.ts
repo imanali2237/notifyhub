@@ -32,6 +32,18 @@ describe('App (e2e)', () => {
       });
   });
 
+  it('GET /v1/auth/config → what the login pages may offer, no auth', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/v1/auth/config')
+      .expect(200);
+    expect(res.body).toEqual({
+      signupOpen: expect.any(Boolean),
+      setupRequired: expect.any(Boolean),
+      setupCodeRequired: false, // only in production
+      emailVerificationRequired: expect.any(Boolean),
+    });
+  });
+
   it('GET /v1/auth/me without a token → 401', () => {
     return request(app.getHttpServer()).get('/v1/auth/me').expect(401);
   });
@@ -61,9 +73,14 @@ describe('App (e2e)', () => {
       '/v1/api-keys',
       '/v1/api-keys/current',
       '/v1/api-keys/{id}',
+      '/v1/auth/change-password',
+      '/v1/auth/config',
       '/v1/auth/login',
+      '/v1/auth/logout',
+      '/v1/auth/logout-all',
       '/v1/auth/me',
       '/v1/auth/resend-otp',
+      '/v1/auth/session',
       '/v1/auth/signup',
       '/v1/auth/verify-email',
       '/v1/email/send',

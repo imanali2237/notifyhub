@@ -7,6 +7,10 @@ import {
   MinLength,
 } from 'class-validator';
 import { NormalizeEmail } from '../../common/transformers/normalize-email.transformer.js';
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from '../password/password-policy.js';
 
 export class SignupDto {
   @ApiProperty({
@@ -20,15 +24,16 @@ export class SignupDto {
   email: string;
 
   @ApiProperty({
-    description: 'Stored only as an argon2id hash.',
-    example: 'supersecret123',
-    minLength: 8,
-    maxLength: 128,
+    description:
+      'At least 10 characters. Refused if it is a commonly breached password or contains the email address. Stored only as an argon2id hash.',
+    example: 'correct-horse-battery',
+    minLength: PASSWORD_MIN_LENGTH,
+    maxLength: PASSWORD_MAX_LENGTH,
     format: 'password',
   })
   @IsString()
-  @MinLength(8)
-  @MaxLength(128)
+  @MinLength(PASSWORD_MIN_LENGTH)
+  @MaxLength(PASSWORD_MAX_LENGTH)
   password: string;
 
   @ApiPropertyOptional({ example: 'Ali', maxLength: 100 })
@@ -47,4 +52,15 @@ export class SignupDto {
   @MinLength(2)
   @MaxLength(100)
   tenantName: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Needed only for the first account on a production server (NODE_ENV=production): the code printed in the server logs at startup, or SETUP_CODE.',
+    example: '9F3A-41C2-7B0D-E5A8',
+    maxLength: 64,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  setupCode?: string;
 }

@@ -9,6 +9,10 @@ export interface JwtPayload {
   sub: string; // user id ("subject" — standard JWT claim name)
   tenantId: string;
   email: string;
+  /** The user's tokenVersion when the token was issued (see SessionsService). */
+  ver: number;
+  /** Token id, so this one session can be logged out. */
+  jti: string;
 }
 
 /** The logged-in user, as controllers receive it via @CurrentUser(). */
@@ -16,6 +20,9 @@ export interface AuthUser {
   userId: string;
   tenantId: string;
   email: string;
+  /** The token's id (jti). */
+  sessionId: string;
+  expiresAt: Date;
 }
 
 /** An Express request after JwtAuthGuard has run. */

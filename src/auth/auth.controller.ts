@@ -5,6 +5,8 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -14,6 +16,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
 import { MessageResponseDto } from '../common/dto/message-response.dto.js';
 import { ApiErrorResponses } from '../common/swagger/api-error-responses.decorator.js';
 import { API_TAGS, JWT_SECURITY } from '../common/swagger/swagger.constants.js';
@@ -21,21 +24,36 @@ import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
 import type { AuthUser } from './auth.interfaces.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { ResendOtpDto } from './dto/resend-otp.dto.js';
 import {
   AccountResponseDto,
+  AuthConfigResponseDto,
   LoginResponseDto,
+  SessionResponseDto,
   SignupResponseDto,
 } from './dto/responses/account.response.js';
 import { SignupDto } from './dto/signup.dto.js';
 import { VerifyEmailDto } from './dto/verify-email.dto.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { clearSessionCookie, setSessionCookie } from './session-cookie.js';
 
 @ApiTags(API_TAGS.auth)
 @Controller('v1/auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
+
+  @Get('config')
+  @ApiOperation({
+    summary: 'Signup and verification settings',
+    description:
+      'Public. Tells a login screen whether it can offer signup and whether new accounts must verify their email. Used by the dashboard.',
+  })
+  @ApiOkResponse({ type: AuthConfigResponseDto })
+  config() {
+    return this.auth.config();
+  }
 
   @Post('signup')
   @RateLimit('signup')
@@ -47,7 +65,7 @@ export class AuthController {
   @ApiCreatedResponse({ type: SignupResponseDto })
   @ApiErrorResponses({
     400: 'Invalid body',
-    403: 'Signup is disabled on this server',
+    403: 'Signup is disabled on this server, or the setup code is missing or wrong (first account on a production server)',
     409: 'An account with this email already exists',
     429: 'Too many signups from this IP (RATE_LIMIT_AUTH); see the Retry-After header',
   })
@@ -72,6 +90,100 @@ export class AuthController {
   })
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto);
+  }
+
+  @Post('session')
+  @HttpCode(HttpStatus.OK)
+  @RateLimit('login')
+  @ApiOperation({
+    summary: 'Log in the dashboard (session cookie)',
+    description:
+      'Like /login, but the token is set as an httpOnly, SameSite=Strict cookie (`nh_session`) instead of returned, so page scripts can never read it. Requests that use the cookie must send the `X-NotifyHub-CSRF: 1` header.',
+  })
+  @ApiOkResponse({ type: SessionResponseDto })
+  @ApiErrorResponses({
+    400: 'Invalid body',
+    401: 'Invalid email or password',
+    403: 'Email not verified (only when EMAIL_VERIFICATION_REQUIRED=true)',
+    429: 'Too many login attempts from this IP or for this email (RATE_LIMIT_LOGIN); see the Retry-After header',
+  })
+  async createSession(
+    @Body() dto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { token, expiresAt, account } = await this.auth.createSession(dto);
+    setSessionCookie(req, res, token, expiresAt);
+    return { ...account, expiresAt };
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth(JWT_SECURITY)
+  @ApiOperation({
+    summary: 'Log out',
+    description:
+      'Ends the session (cookie or Bearer token) used for this request: that token stops working immediately.',
+  })
+  @ApiOkResponse({ type: MessageResponseDto })
+  @ApiErrorResponses({ 401: 'Missing, invalid or expired token' })
+  async logout(
+    @CurrentUser() user: AuthUser,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.auth.logout(user);
+    clearSessionCookie(req, res);
+    return { message: 'Logged out' };
+  }
+
+  @Post('logout-all')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth(JWT_SECURITY)
+  @ApiOperation({
+    summary: 'Log out everywhere',
+    description:
+      'Ends every session of your account, on every device, this one included.',
+  })
+  @ApiOkResponse({ type: MessageResponseDto })
+  @ApiErrorResponses({ 401: 'Missing, invalid or expired token' })
+  async logoutAll(
+    @CurrentUser() user: AuthUser,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.auth.logoutEverywhere(user);
+    clearSessionCookie(req, res);
+    return { message: 'Logged out of every session' };
+  }
+
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @RateLimit('changePassword')
+  @ApiBearerAuth(JWT_SECURITY)
+  @ApiOperation({
+    summary: 'Change your password',
+    description:
+      'Needs the current password. The new one follows the signup rules. Every session ends, this one included: log in again.',
+  })
+  @ApiOkResponse({ type: MessageResponseDto })
+  @ApiErrorResponses({
+    400: 'Invalid body, wrong current password, or the new password is not allowed',
+    401: 'Missing, invalid or expired token',
+    429: 'Too many attempts from this IP (RATE_LIMIT_LOGIN); see the Retry-After header',
+  })
+  async changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ChangePasswordDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.auth.changePassword(user, dto);
+    clearSessionCookie(req, res);
+    return result;
   }
 
   @Get('me')
