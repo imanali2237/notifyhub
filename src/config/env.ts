@@ -211,6 +211,9 @@ export const envSchema = z
       .regex(/^[a-z0-9-/]+$/, 'SWAGGER_PATH may only contain a-z, 0-9, - and /')
       .default(DEFAULTS.SWAGGER_PATH),
 
+    // ── Web dashboard (/dashboard) ──
+    DASHBOARD_ENABLED: bool(DEFAULTS.DASHBOARD_ENABLED),
+
     // ── Queue dashboard (Bull Board) ──
     BULL_BOARD_ENABLED: bool(DEFAULTS.BULL_BOARD_ENABLED),
     BULL_BOARD_PATH: z
