@@ -69,6 +69,9 @@ export const DEFAULTS = {
   SWAGGER_ENABLED: true,
   SWAGGER_PATH: 'docs',
 
+  // ── Web dashboard ──
+  DASHBOARD_ENABLED: true, // serve the dashboard at /dashboard (and redirect / there)
+
   // ── Queue dashboard (Bull Board) ──
   BULL_BOARD_ENABLED: true,
   BULL_BOARD_PATH: 'queues',

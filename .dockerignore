@@ -11,6 +11,8 @@ coverage
 
 docs
 examples
+dashboard/node_modules
+dashboard/dist
 packages
 test
 docker

@@ -22,7 +22,7 @@ and optionally Caddy for automatic HTTPS.
 
 | Container | Does | Reachable from outside? |
 |---|---|---|
-| `api` | REST API, Swagger (`/docs`), queue dashboard (`/queues`), inbox WebSocket (`/inbox`) | Only from the server itself, on port `3000`; the outside world reaches it through HTTPS ([section 6](#6-https)) |
+| `api` | REST API, web dashboard (`/dashboard`), Swagger (`/docs`), queue dashboard (`/queues`), inbox WebSocket (`/inbox`) | Only from the server itself, on port `3000`; the outside world reaches it through HTTPS ([section 6](#6-https)) |
 | `worker` | Sends notifications. Run several with `--scale worker=3` | No |
 | `migrate` | Applies database migrations on every start, then exits. The API waits for it | No |
 | `postgres`, `mongo`, `redis` | Data. Stored in Docker volumes, survives restarts and updates | **No**, only inside Docker's private network |
@@ -141,11 +141,23 @@ That's on purpose: it's reached from outside through HTTPS, set up in
 ## 5. Create the admin account and an API key
 
 The **first** account created becomes the admin; after that, signup closes
-(unless `SIGNUP_ENABLED=true`).
+(unless `SIGNUP_ENABLED=true`). So that nobody else can claim a fresh server
+first, creating it needs the **setup code** the API prints at startup:
+
+```bash
+nh logs api | grep "setup code"
+# … Create the admin account at … with the setup code: 76CE-DDAC-F665-B18F
+```
+
+(Or set your own with `SETUP_CODE` in `.env.production`.)
+
+In the browser: open `https://<your-server>/dashboard` (once HTTPS is set up,
+[section 6](#6-https)), click **Create the admin account** and enter the code
+([web dashboard](dashboard.md)). Or with curl, from the server itself:
 
 ```bash
 curl -X POST http://localhost:3000/v1/auth/signup -H "Content-Type: application/json" \
-  -d '{"email":"you@example.com","password":"a-strong-password","name":"Your Name","tenantName":"My Company"}'
+  -d '{"email":"you@example.com","password":"a-strong-password","name":"Your Name","tenantName":"My Company","setupCode":"76CE-DDAC-F665-B18F"}'
 
 curl -X POST http://localhost:3000/v1/auth/login -H "Content-Type: application/json" \
   -d '{"email":"you@example.com","password":"a-strong-password"}'
@@ -173,7 +185,7 @@ would travel unencrypted. Two options:
    `API_BIND=127.0.0.1`, so the API is reachable only through Caddy):
    ```bash
    DOMAIN=notify.example.com
-   TRUST_PROXY=true      # rate limits use the client's IP, not Caddy's
+   TRUST_PROXY=true      # rate limits use the client's IP, not Caddy's; dashboard cookies get the Secure flag
    ```
 4. Start with the `https` profile:
    ```bash

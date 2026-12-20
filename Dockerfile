@@ -4,6 +4,7 @@
 #
 #   runtime  (default)  the API and the worker: same code, different command
 #                         API:     node --enable-source-maps dist/main.js
+#                                  (also serves the web dashboard at /dashboard)
 #                         worker:  node --enable-source-maps dist/worker.js
 #   migrate             applies database migrations (prisma migrate deploy), then exits
 #
@@ -44,6 +45,15 @@ RUN --mount=type=cache,target=/root/.npm \
 FROM deps AS build
 COPY tsconfig.json tsconfig.build.json nest-cli.json ./
 COPY src ./src
+RUN npm run build
+
+# The web dashboard (dashboard/): static files, served by the API at /dashboard.
+FROM base AS dashboard-build
+WORKDIR /dashboard
+COPY dashboard/package.json dashboard/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci
+COPY dashboard ./
 RUN npm run build
 
 # Production dependencies only, then everything the app never loads removed.
@@ -121,6 +131,7 @@ LABEL org.opencontainers.image.title="NotifyHub" \
       org.opencontainers.image.description="Self-hosted email and in-app notifications: the API (default) and the worker (node dist/worker.js)."
 COPY --link --from=prod-deps /app/node_modules ./node_modules
 COPY --link --from=build /app/dist ./dist
+COPY --link --from=dashboard-build /dashboard/dist ./dashboard/dist
 COPY --link package.json ./
 EXPOSE 3000
 # Healthy when the API answers /health (Postgres, Mongo and Redis are up).

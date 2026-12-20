@@ -6,10 +6,10 @@ import {
   HttpStatus,
   Injectable,
   Logger,
+  type OnApplicationBootstrap,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
 import argon2 from 'argon2';
 import type { Env } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
@@ -21,20 +21,27 @@ import {
   TIMING_SAFE_DUMMY_PASSWORD,
 } from './auth.constants.js';
 import type {
-  JwtPayload,
+  AuthUser,
   PublicAccount,
   UserWithTenant,
 } from './auth.interfaces.js';
+import type { ChangePasswordDto } from './dto/change-password.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { SignupDto } from './dto/signup.dto.js';
 import type { VerifyEmailDto } from './dto/verify-email.dto.js';
+import { passwordProblem } from './password/password-policy.js';
+import { SessionsService } from './sessions.service.js';
+import { deriveSetupCode, setupCodeMatches } from './setup-code.js';
 import { verificationEmail } from './templates/verification-email.template.js';
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnApplicationBootstrap {
   private readonly logger = new Logger(AuthService.name);
   private readonly verificationRequired: boolean;
   private readonly signupEnabled: boolean;
+  /** Set in production: the first signup must enter it (see setup-code.ts). */
+  private readonly setupCode: string | null;
+  private readonly port: number;
 
   /** See TIMING_SAFE_DUMMY_PASSWORD — computed once at startup. */
   private readonly dummyHash = argon2.hash(TIMING_SAFE_DUMMY_PASSWORD);
@@ -43,19 +50,60 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly otp: OtpService,
     private readonly mail: MailService,
-    private readonly jwt: JwtService,
+    private readonly sessions: SessionsService,
     config: ConfigService<Env, true>,
   ) {
     this.verificationRequired = config.get('EMAIL_VERIFICATION_REQUIRED');
     this.signupEnabled = config.get('SIGNUP_ENABLED');
+    this.port = config.get('PORT');
+    this.setupCode =
+      config.get('NODE_ENV') === 'production'
+        ? (config.get('SETUP_CODE', { infer: true }) ??
+          deriveSetupCode(config.get('JWT_SECRET')))
+        : null;
+  }
+
+  /** A new production server prints the code needed to create its admin. */
+  async onApplicationBootstrap(): Promise<void> {
+    if (!this.setupCode || (await this.hasUsers())) return;
+    this.logger.warn(
+      `No account yet. Create the admin account at http://localhost:${this.port}/dashboard ` +
+        `(or your server's address) with the setup code: ${this.setupCode}`,
+    );
+  }
+
+  /**
+   * What the dashboard's login and signup pages should offer. Public: it only
+   * says whether signup is possible, which the signup route reveals anyway.
+   */
+  async config() {
+    const hasUsers = await this.hasUsers();
+    return {
+      signupOpen: this.signupEnabled || !hasUsers,
+      setupRequired: !hasUsers,
+      setupCodeRequired: !hasUsers && this.setupCode !== null,
+      emailVerificationRequired: this.verificationRequired,
+    };
   }
 
   /** Creates the User + their Tenant. Emails an OTP if verification is required. */
   async signup(dto: SignupDto) {
+    const hasUsers = await this.hasUsers();
     // SIGNUP_ENABLED=false → only the very first account (the admin) may be created.
-    if (!this.signupEnabled && (await this.prisma.user.count()) > 0) {
+    if (!this.signupEnabled && hasUsers) {
       throw new ForbiddenException('Signup is disabled on this server');
     }
+    // In production, the first account needs the setup code from the logs.
+    if (
+      !hasUsers &&
+      this.setupCode &&
+      !setupCodeMatches(dto.setupCode, this.setupCode)
+    ) {
+      throw new ForbiddenException(
+        'Enter the setup code printed in the server logs to create the admin account',
+      );
+    }
+    this.assertPasswordAllowed(dto.password, dto.email);
 
     // argon2 is deliberately slow → stolen password hashes are expensive to crack.
     const passwordHash = await argon2.hash(dto.password);
@@ -107,7 +155,63 @@ export class AuthService {
     };
   }
 
-  async login({ email, password }: LoginDto) {
+  /** POST /v1/auth/login: the token in the body, for scripts and API clients. */
+  async login(dto: LoginDto) {
+    const user = await this.authenticate(dto);
+    const { token, expiresAt } = await this.sessions.issue(user);
+    return {
+      accessToken: token,
+      tokenType: 'Bearer' as const,
+      expiresAt,
+      ...this.toPublic(user),
+    };
+  }
+
+  /** POST /v1/auth/session: the controller puts the token in an httpOnly cookie. */
+  async createSession(dto: LoginDto) {
+    const user = await this.authenticate(dto);
+    const { token, expiresAt } = await this.sessions.issue(user);
+    return { token, expiresAt, account: this.toPublic(user) };
+  }
+
+  logout(user: AuthUser) {
+    return this.sessions.revoke(user);
+  }
+
+  logoutEverywhere(user: AuthUser) {
+    return this.sessions.revokeAll(user.userId);
+  }
+
+  /** Ends every session, the current one included: log in again with the new password. */
+  async changePassword(user: AuthUser, dto: ChangePasswordDto) {
+    const account = await this.prisma.user.findUnique({
+      where: { id: user.userId },
+    });
+    if (!account) throw new UnauthorizedException('Account no longer exists');
+    if (!(await argon2.verify(account.passwordHash, dto.currentPassword))) {
+      throw new BadRequestException('Current password is wrong');
+    }
+    if (dto.newPassword === dto.currentPassword) {
+      throw new BadRequestException(
+        'The new password must be different from the current one',
+      );
+    }
+    this.assertPasswordAllowed(dto.newPassword, account.email);
+
+    await this.prisma.user.update({
+      where: { id: account.id },
+      data: {
+        passwordHash: await argon2.hash(dto.newPassword),
+        tokenVersion: { increment: 1 },
+      },
+    });
+    return {
+      message: 'Password changed. Every session was logged out: log in again.',
+    };
+  }
+
+  /** Checks email + password (and verification); the user, or an error. */
+  private async authenticate({ email, password }: LoginDto) {
     const user = await this.prisma.user.findUnique({
       where: { email },
       include: { tenant: true },
@@ -134,18 +238,7 @@ export class AuthService {
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
     });
-
-    const payload: JwtPayload = {
-      sub: user.id,
-      tenantId: user.tenantId,
-      email: user.email,
-    };
-
-    return {
-      accessToken: await this.jwt.signAsync(payload),
-      tokenType: 'Bearer',
-      ...this.toPublic(user),
-    };
+    return user;
   }
 
   async me(userId: string): Promise<PublicAccount> {
@@ -203,6 +296,15 @@ export class AuthService {
       message:
         'If an unverified account exists for this email, a new code has been sent.',
     };
+  }
+
+  private async hasUsers(): Promise<boolean> {
+    return (await this.prisma.user.count()) > 0;
+  }
+
+  private assertPasswordAllowed(password: string, email: string): void {
+    const problem = passwordProblem(password, email);
+    if (problem) throw new BadRequestException(problem);
   }
 
   private assertVerificationEnabled(): void {

@@ -13,6 +13,7 @@ export const RATE_LIMIT_POLICY = Symbol('RATE_LIMIT_POLICY');
  */
 export const RATE_LIMIT_POLICIES = {
   login: { setting: 'RATE_LIMIT_LOGIN', by: ['ip', 'email'] },
+  changePassword: { setting: 'RATE_LIMIT_LOGIN', by: ['ip'] },
   signup: { setting: 'RATE_LIMIT_AUTH', by: ['ip'] },
   verifyEmail: { setting: 'RATE_LIMIT_AUTH', by: ['ip'] },
   resendOtp: { setting: 'RATE_LIMIT_AUTH', by: ['ip'] },

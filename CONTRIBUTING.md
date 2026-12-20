@@ -52,6 +52,7 @@ run the [demo shop](examples/demo-shop).
 | `src/`, `test/` | The server: API and worker (NestJS) | From the repository root |
 | `packages/node/` | The `@notifyhubjs/node` Node SDK | `npm install` and the scripts below, inside the folder |
 | `packages/react/` | `@notifyhubjs/react`: `<Bell />`, `<Inbox />`, hooks | Same |
+| `dashboard/` | The web dashboard (React, Vite, Tailwind), served at `/dashboard` | Same; see [docs/dashboard.md](docs/dashboard.md#development) |
 | `examples/` | Demo shop, React inbox example, one-file inbox page | See each example's README |
 | `docs/` | The guides | |
 
@@ -69,7 +70,7 @@ npm test               # unit tests
 npm run test:e2e       # end-to-end tests: needs the Docker services (npm run infra:up)
 ```
 
-Changed `packages/node` or `packages/react`? Inside that folder also run
+Changed `packages/node`, `packages/react` or `dashboard`? Inside that folder also run
 `npm run typecheck` and `npm test`. The SDKs also have integration tests
 against a running server (`npm run test:integration`, see each package's
 README); CI runs those for you.

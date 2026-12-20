@@ -7,6 +7,7 @@ import { AppModule } from './app.module.js';
 import { corsOrigin } from './common/http/cors.js';
 import { setupSwagger } from './common/swagger/swagger.setup.js';
 import type { Env } from './config/env.js';
+import { setupDashboard } from './dashboard/dashboard.setup.js';
 import { RedisIoAdapter } from './inbox/redis-io.adapter.js';
 import { setupBullBoard } from './queues/bull-board.setup.js';
 
@@ -56,6 +57,9 @@ async function bootstrap() {
 
   // Queue dashboard (Bull Board) — see BULL_BOARD_* in .env.
   setupBullBoard(app);
+
+  // Web dashboard at /dashboard (built from dashboard/) — see DASHBOARD_ENABLED.
+  setupDashboard(app);
 
   await app.listen(port);
 }

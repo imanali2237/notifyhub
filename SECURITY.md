@@ -92,6 +92,12 @@ Security measures already built in, for reference:
 
 - API keys are stored only as SHA-256 hashes and shown once on creation
 - Passwords are hashed with argon2; login takes the same time for unknown emails
+- New passwords need 10+ characters and are refused if they are among the
+  most common breached passwords or contain the email address
+- On a production server, creating the first (admin) account needs a setup
+  code printed in the server's logs, so nobody can claim a fresh installation
+- Logging out ends the session on the server; changing the password or
+  "log out everywhere" ends every session of the account
 - Verification codes expire, are limited to 5 attempts and have a resend cooldown
 - Rate limiting in Redis: login per IP and per email, signup and verification
   per IP, sending and subscriber tokens per API key (`429` + `Retry-After`);
@@ -100,6 +106,10 @@ Security measures already built in, for reference:
   (15 minutes)
 - Browser inbox access uses short-lived subscriber tokens scoped to one user,
   never an API key
+- The web dashboard keeps its login in an httpOnly, SameSite=Strict cookie
+  that page scripts can't read, and the server accepts that cookie only with
+  a custom header a cross-site request can't send (CSRF); scripts may only
+  load from the server itself (Content-Security-Policy)
 - Notification content in emails is HTML-escaped; inbox links must be
   `http(s)` URLs or paths in your app, checked again after the payload is
   filled in (no `javascript:` links, no redirects to other sites)

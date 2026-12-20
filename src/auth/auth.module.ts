@@ -8,6 +8,7 @@ import { JWT_ALGORITHM } from './auth.constants.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { SessionsService } from './sessions.service.js';
 
 type JwtExpiresIn = NonNullable<JwtModuleOptions['signOptions']>['expiresIn'];
 
@@ -28,8 +29,8 @@ type JwtExpiresIn = NonNullable<JwtModuleOptions['signOptions']>['expiresIn'];
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard],
+  providers: [AuthService, SessionsService, JwtAuthGuard],
   // Exported so other modules (API keys, templates...) can protect their routes.
-  exports: [JwtAuthGuard, JwtModule],
+  exports: [JwtAuthGuard, SessionsService, JwtModule],
 })
 export class AuthModule {}

@@ -8,6 +8,47 @@ under **Upgrading**.
 The server, the Node SDK (`@notifyhubjs/node`) and the React inbox (`@notifyhubjs/react`)
 are released together with the same version number.
 
+## [Unreleased]
+
+### Web dashboard
+
+- **A dashboard in the browser**, served by the API at `/dashboard` (the
+  server's address redirects there), built into the Docker image: create the
+  admin account on a new server, sign up, verify your email with the emailed
+  code, log in and out, and an overview with your account and a quick start.
+  See [docs/dashboard.md](docs/dashboard.md). API keys, notification logs and
+  stats come next.
+- **`GET /v1/auth/config`** (public): whether signup is open, whether the
+  server still needs its admin account, and whether email verification is
+  required.
+- **`DASHBOARD_ENABLED`** (default `true`) turns the dashboard off.
+
+### Security
+
+- **Setup code for the admin account:** on a production server, the first
+  signup needs the code the API prints in its logs at startup (or
+  `SETUP_CODE`), so nobody can claim a fresh installation before you.
+- **Dashboard sessions in an httpOnly cookie** (`POST /v1/auth/session`),
+  SameSite=Strict, accepted only with the `X-NotifyHub-CSRF` header.
+- **Sessions can be ended on the server:** `POST /v1/auth/logout` (this
+  session), `POST /v1/auth/logout-all` (every session), and
+  `POST /v1/auth/change-password`, which also ends every session.
+- **Stronger passwords:** new passwords need 10+ characters and are refused if
+  they are among the most common breached passwords or contain the email
+  address.
+
+### Upgrading
+
+- A database migration adds `users.token_version`; it runs automatically
+  (the migrate container, or `npx prisma migrate deploy`).
+- **Everyone has to log in again:** tokens issued by 0.1.1 and earlier are no
+  longer accepted.
+- **New passwords need 10+ characters.** Existing passwords keep working; the
+  rule applies when an account is created or a password is changed. Update
+  scripts that sign up with shorter passwords.
+- `GET /` now redirects to `/dashboard/` instead of answering 404; set
+  `DASHBOARD_ENABLED=false` to keep the old behaviour.
+
 ## [0.1.1] - 2026-12-16
 
 Server only: the SDKs have no changes and stay at 0.1.0 on npm.

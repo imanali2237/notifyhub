@@ -84,6 +84,7 @@ All endpoints: [Sending notifications](docs/sending-notifications.md), or the Sw
 | Guide | |
 |---|---|
 | [Getting started](docs/getting-started.md) | Install, run, create an account and API key, send your first email |
+| [Web dashboard](docs/dashboard.md) | Create the admin account and log in from the browser |
 | [Self-hosting in production](docs/self-hosting.md) | Docker deployment: one command, HTTPS, updates, backups, security checklist |
 | [Email providers](docs/email-providers.md) | Gmail, Brevo, any SMTP server — and **several providers with automatic failover** |
 | [In-app inbox](docs/in-app-inbox.md) | A live notification inbox (bell icon) inside your own app |
@@ -113,6 +114,7 @@ All endpoints: [Sending notifications](docs/sending-notifications.md), or the Sw
 - **Delivery tracking** — every notification's status and full history
 - **Templates** — Handlebars with automatic HTML escaping
 - **Accounts and API keys** — the first account is the admin; API keys are shown once and stored hashed
+- **Web dashboard** — served by the API at `/dashboard`: create the admin account (protected by a setup code in production), sign up, verify your email, log in, change your password; sessions in an httpOnly cookie that can be ended everywhere ([guide](docs/dashboard.md); API keys, logs and stats are next)
 - **Rate limiting** — login, signup and sending are limited per IP, email or API key, with counters in Redis shared by every API instance ([settings](docs/configuration.md#rate-limiting))
 - **Everything configurable via `.env`**, validated at startup
 - **Built-in tools** — Swagger API docs, queue dashboard (Bull Board), Mailpit test inbox
@@ -121,7 +123,7 @@ All endpoints: [Sending notifications](docs/sending-notifications.md), or the Sw
 
 **Channels:** NotifyHub focuses on **email** and **in-app** only. SMS, push and chat apps are out of scope.
 
-**Planned** (see the [roadmap](docs/architecture.md#11-roadmap)): subscribers and preferences, workflows, outbound webhooks, dashboard.
+**Planned** (see the [roadmap](docs/architecture.md#11-roadmap)): subscribers and preferences, workflows, outbound webhooks, more dashboard pages (API keys, logs, stats).
 
 ---
 
@@ -142,6 +144,7 @@ npm run dev
 | What | URL |
 |---|---|
 | API | http://localhost:3000 |
+| Web dashboard | http://localhost:5175/dashboard/ with `npm run dashboard:dev` ([details](docs/dashboard.md#development)) |
 | API docs (Swagger) | http://localhost:3000/docs |
 | Queue dashboard | http://localhost:3000/queues |
 | Mailpit (test inbox) | http://localhost:8025 |
@@ -218,9 +221,10 @@ and requests are still accepted while workers are down.
 ## Repository structure
 
 ```
-├── .github/workflows/ci.yml    # CI: lint, typecheck, tests, e2e, production Docker stack, Node + React SDKs, demo shop
+├── .github/workflows/ci.yml    # CI: lint, typecheck, tests, e2e, production Docker stack, Node + React SDKs, dashboard, demo shop
 ├── .github/workflows/codeql.yml  # CodeQL security scanning
-├── Dockerfile                  # Production image (API + worker + migrations)
+├── Dockerfile                  # Production image (API + worker + dashboard, and migrations)
+├── dashboard/                  # Web dashboard (React + Vite + Tailwind), served by the API at /dashboard
 ├── docker/docker-compose.yml   # Development: PostgreSQL, MongoDB, Redis, Mailpit
 ├── docker/docker-compose.prod.yml  # Production: full stack, optional HTTPS (Caddy)
 ├── docs/                       # Guides (start at docs/README.md)
@@ -233,6 +237,7 @@ and requests are still accepted while workers are down.
 ├── src/
 │   ├── main.ts / worker.ts     # The two entry points: API and worker
 │   ├── auth/  api-keys/  otp/  # Accounts, login, email verification, API keys
+│   ├── dashboard/              # Serves the built web dashboard at /dashboard
 │   ├── events/                 # Sending endpoints: /v1/events/trigger, /v1/email/send, /v1/in-app/send
 │   ├── inbox/                  # In-app inbox: storage, subscriber tokens, inbox API, WebSocket
 │   ├── notifications/          # Notification storage + GET /v1/notifications/:id
@@ -269,7 +274,7 @@ and requests are still accepted while workers are down.
 - [x] **Channels and providers:** provider registry, SMTP + Brevo with failover, in-app inbox (email and in-app are the only channels)
 - [x] **In-app and real-time:** Socket.IO gateway, inbox API, `@notifyhubjs/react` (`<Bell />`, `<Inbox />`, hooks)
 - [ ] **Smart features:** subscribers, workflows, delays, digests, preferences, quiet hours, ~~rate limiting~~ ✅, outbound webhooks
-- [ ] **Dashboard and SDK:** Next.js dashboard, template editor, logs explorer, ~~`@notifyhubjs/node` (Node SDK)~~ ✅ and ~~`@notifyhubjs/react`~~ ✅ (on npm), ~~demo app~~ ✅
+- [ ] **Dashboard and SDK:** web dashboard (~~login and signup~~ ✅, API keys, logs explorer, stats), template editor, ~~`@notifyhubjs/node` (Node SDK)~~ ✅ and ~~`@notifyhubjs/react`~~ ✅ (on npm), ~~demo app~~ ✅
 - [ ] **Production polish:** ~~production Docker Compose + self-hosting guide~~ ✅, ~~load tests~~ ✅, ~~CI~~ ✅, OpenTelemetry, metrics, structured logging
 
 ---

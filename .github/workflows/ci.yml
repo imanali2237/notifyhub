@@ -1,16 +1,18 @@
 # Runs on every pull request and every push to main.
-# Six jobs run in parallel; a PR should only be merged when all are green.
+# Seven jobs run in parallel; a PR should only be merged when all are green.
 #
 #   checks   lint, formatting, typecheck, unit tests, build
 #   e2e      end-to-end tests against real PostgreSQL, MongoDB and Redis
 #   docker   builds the production image and starts the full production
 #            stack (docker/docker-compose.prod.yml), then checks /health
+#            and the web dashboard
 #   sdk      the Node SDK (packages/node): typecheck, unit tests, build, a
 #            fresh-project install, and integration tests against a running
 #            API + worker that send real email (Mailpit) and in-app messages
 #   react    the React inbox (packages/react): typecheck, tests, build, the
 #            example Vite app, and integration tests with real WebSockets
 #            against a running API + worker
+#   dashboard  the web dashboard (dashboard/): typecheck, tests, build
 #   demo     the demo shop (examples/demo-shop) from a clean install:
 #            setup, build, and a Buy that must deliver the email and the bell
 name: CI
@@ -135,6 +137,12 @@ jobs:
           done
           echo "API did not become healthy in time"
           exit 1
+
+      - name: Check the web dashboard is served
+        run: |
+          curl -sf http://localhost:3000/dashboard/ | grep -q '<div id="root">'
+          asset=$(curl -sf http://localhost:3000/dashboard/ | grep -o '/dashboard/assets/[^"]*\.js' | head -n 1)
+          curl -sf -o /dev/null "http://localhost:3000${asset}"
 
       - name: Check the worker is running and migrations succeeded
         run: |
@@ -361,6 +369,27 @@ jobs:
       - name: Server logs (on failure)
         if: failure()
         run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/worker.log"
+
+  dashboard:
+    name: Web dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
 
   # The demo shop (examples/demo-shop) end to end: its backend uses the Node
   # SDK, its inbox uses @notifyhubjs/react, and one "Buy" must deliver an email

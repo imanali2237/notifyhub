@@ -17,3 +17,6 @@ export const BEARER_PREFIX = 'Bearer';
  * inbox). Pinned, so a token can never pick its own algorithm.
  */
 export const JWT_ALGORITHM = 'HS256';
+
+/** Redis: auth:revoked:{jti} exists → that login token was logged out. */
+export const REVOKED_SESSION_KEY_PREFIX = 'auth:revoked:';

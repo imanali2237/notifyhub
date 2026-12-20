@@ -59,10 +59,15 @@ Generate each with `openssl rand -hex 32`.
 |---|---|---|
 | `SIGNUP_ENABLED` | `false` | `false`: only the **first** account (the admin) can be created, then signup closes. `true`: anyone who can reach the API can create an account |
 | `EMAIL_VERIFICATION_REQUIRED` | `false` | `true`: new accounts must enter a 6-digit code sent by email before logging in. Needs at least one [email provider](email-providers.md) |
+| `SETUP_CODE` | derived from `JWT_SECRET` | Production only (`NODE_ENV=production`): the code the **first** signup (the admin) must enter. Not set → a code derived from `JWT_SECRET` is printed in the API's logs at startup. At least 8 characters. See [First run](dashboard.md#first-run) |
 | `JWT_EXPIRES_IN` | `8h` | How long a login lasts: `15m`, `8h`, `7d`... |
 | `OTP_TTL_SECONDS` | `900` | A verification code is valid for 15 minutes |
 | `OTP_MAX_ATTEMPTS` | `5` | Wrong guesses before the code is destroyed |
 | `OTP_RESEND_COOLDOWN_SECONDS` | `60` | Minimum time between two codes for the same email |
+
+New passwords (signup, password change) must be 10 to 128 characters, must
+not be one of the most common breached passwords, and must not contain the
+email address. Not configurable.
 
 ## API keys
 
@@ -166,6 +171,12 @@ Changes apply to **new** jobs; jobs already queued keep the settings they were c
 | Setting | Default | Description |
 |---|---|---|
 | `HEALTH_PROBE_TIMEOUT_MS` | `2000` | Max time each database gets to answer `GET /health` |
+
+## Web dashboard
+
+| Setting | Default | Description |
+|---|---|---|
+| `DASHBOARD_ENABLED` | `true` | Serve the [web dashboard](dashboard.md) at `http://<host>:<PORT>/dashboard` and redirect `/` there |
 
 ## API docs (Swagger)
 

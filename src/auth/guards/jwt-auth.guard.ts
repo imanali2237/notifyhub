@@ -4,41 +4,54 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { BEARER_PREFIX } from '../auth.constants.js';
-import type { AuthenticatedRequest, JwtPayload } from '../auth.interfaces.js';
+import type { AuthenticatedRequest } from '../auth.interfaces.js';
+import { CSRF_HEADER, readSessionCookie } from '../session-cookie.js';
+import { SessionsService } from '../sessions.service.js';
 
 /**
  * Protects dashboard routes: @UseGuards(JwtAuthGuard)
  *
- * Expects the header `Authorization: Bearer <token>`. If the token's signature
- * is valid (signed with our JWT_SECRET) and it hasn't expired, the user is
- * attached to the request. No database call needed — that's the point of JWTs.
+ * Takes the login token from either
+ *  - the header `Authorization: Bearer <token>` (scripts, Swagger), or
+ *  - the dashboard's httpOnly session cookie, which must come with the
+ *    X-NotifyHub-CSRF header (see session-cookie.ts).
+ * The token must be valid, unexpired and not logged out (SessionsService).
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
-  constructor(private readonly jwt: JwtService) {}
+  constructor(private readonly sessions: SessionsService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const [type, token] = req.headers.authorization?.split(' ') ?? [];
+    req.user = await this.sessions.verify(this.tokenOf(req));
+    return true;
+  }
 
-    if (type !== BEARER_PREFIX || !token) {
-      throw new UnauthorizedException(
-        'Missing Authorization: Bearer <token> header',
-      );
+  private tokenOf(req: AuthenticatedRequest): string {
+    const authorization = req.headers.authorization;
+    if (authorization) {
+      const [type, token] = authorization.split(' ');
+      if (type !== BEARER_PREFIX || !token) {
+        throw new UnauthorizedException(
+          'Malformed Authorization header: expected Bearer <token>',
+        );
+      }
+      return token;
     }
 
-    try {
-      const payload = await this.jwt.verifyAsync<JwtPayload>(token);
-      req.user = {
-        userId: payload.sub,
-        tenantId: payload.tenantId,
-        email: payload.email,
-      };
-      return true;
-    } catch {
-      throw new UnauthorizedException('Invalid or expired token');
+    const cookie = readSessionCookie(req);
+    if (cookie) {
+      if (!req.headers[CSRF_HEADER]) {
+        throw new UnauthorizedException(
+          `Requests that use the session cookie must send the ${CSRF_HEADER} header`,
+        );
+      }
+      return cookie;
     }
+
+    throw new UnauthorizedException(
+      'Missing Authorization: Bearer <token> header',
+    );
   }
 }

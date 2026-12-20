@@ -77,6 +77,12 @@ next start is fast); stop them with `npm run infra:down`.
 The first account is the **admin** of your installation. By default
 (`SIGNUP_ENABLED=false`) nobody else can sign up after it.
 
+**In the browser:** run `npm run dashboard:dev` in a second terminal, open
+http://localhost:5175/dashboard/ and click **Create the admin account**
+([web dashboard](dashboard.md)). Then come back for the API key below.
+
+**With curl:**
+
 ```bash
 curl -X POST http://localhost:3000/v1/auth/signup \
   -H "Content-Type: application/json" \

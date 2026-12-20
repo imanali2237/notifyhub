@@ -64,7 +64,7 @@ flowchart LR
         WS[WebSocket Gateway<br/>Socket.IO]
         PG[(PostgreSQL<br/>config data)]
         MG[(MongoDB<br/>logs & in-app feed)]
-        DASH[Dashboard<br/>Next.js]
+        DASH[Dashboard<br/>React, served by the API]
     end
 
     subgraph Providers["Provider Adapters"]
@@ -139,7 +139,7 @@ sequenceDiagram
 | **Provider Adapters** | Strategy pattern; each provider implements one interface; the operator enables providers and their order in `.env` |
 | **WebSocket Gateway** | Pushes in-app notifications in real time; Redis adapter so it scales across instances |
 | **Webhook Dispatcher** (planned) | Sends signed (HMAC-SHA256) status events back to client apps, with its own retries |
-| **Dashboard** | Next.js app served by the operator's own installation: templates with live preview, API keys, workflows, logs explorer, stats |
+| **Dashboard** | React app (Vite + Tailwind) built into the server image and served by the API at `/dashboard`: accounts ✅ ([guide](dashboard.md)); next API keys, logs explorer, stats, templates with live preview |
 | **SDK + Inbox widget** | `@notifyhubjs/node` (typed Node client) and `@notifyhubjs/react` (`<Inbox />` bell component) |
 
 ---
@@ -151,7 +151,7 @@ notifyhub/
 ├── apps/
 │   ├── api/                  # NestJS REST API + WebSocket gateway
 │   ├── worker/               # NestJS standalone app running BullMQ processors
-│   └── dashboard/            # Next.js admin dashboard
+│   └── dashboard/            # Web dashboard ✅ built: dashboard/ (React + Vite), served by the API
 ├── packages/
 │   ├── core/                 # Shared domain types, DTOs, enums
 │   ├── providers/            # Provider interfaces + adapters (email, in-app)
@@ -506,7 +506,8 @@ Free-tier limits of third-party providers (Brevo, Gmail, ...) change over time, 
 - [ ] Outbound webhooks with HMAC signatures and retries
 
 ### Phase 6 — Dashboard and SDK (Weeks 10–11)
-- [ ] Next.js dashboard: login, API keys, workflows, provider status (read-only, configured in `.env`)
+- [x] Web dashboard served by the API at `/dashboard`: admin account, signup, email verification, login
+- [ ] Dashboard: API keys, workflows, provider status (read-only, configured in `.env`)
 - [ ] Template editor with live preview (Handlebars + MJML)
 - [ ] Logs explorer with filters (status, channel, subscriber, date)
 - [ ] Stats: sent / failed / delivery rate per channel

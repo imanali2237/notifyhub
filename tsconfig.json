@@ -20,6 +20,6 @@
     "strictPropertyInitialization": false,
     "types": ["vitest/globals", "node"]
   },
-  // packages/* (the SDKs) and examples/* have their own tsconfig and tooling.
-  "exclude": ["node_modules", "dist", "packages", "examples"]
+  // packages/* (the SDKs), examples/* and dashboard/ have their own tsconfig and tooling.
+  "exclude": ["node_modules", "dist", "packages", "examples", "dashboard"]
 }
