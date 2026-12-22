@@ -1,5 +1,5 @@
 # Runs on every pull request and every push to main.
-# Seven jobs run in parallel; a PR should only be merged when all are green.
+# Eight jobs run in parallel; a PR should only be merged when all are green.
 #
 #   checks   lint, formatting, typecheck, unit tests, build
 #   e2e      end-to-end tests against real PostgreSQL, MongoDB and Redis
@@ -15,6 +15,7 @@
 #   dashboard  the web dashboard (dashboard/): typecheck, tests, build
 #   demo     the demo shop (examples/demo-shop) from a clean install:
 #            setup, build, and a Buy that must deliver the email and the bell
+#   links    lychee checks Markdown links offline
 name: CI
 
 on:
@@ -488,3 +489,14 @@ jobs:
       - name: Server logs (on failure)
         if: failure()
         run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/worker.log"
+
+  links:
+    name: Markdown links (lychee)
+      runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@v5
+
+    - uses: lycheeverse/lychee-action@v2.9.0
+      with:
+        args: --offline --include-fragments --exclude-loopback --no-progress './**/*.md'
